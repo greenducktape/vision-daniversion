@@ -14,7 +14,7 @@
     "check": "oxlint --quiet && npm run typecheck && npm test",
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
-    "dist": "npm run build && electron-builder --mac --dir",
+    "dist": "npm run build && electron-builder --mac --dir && node scripts/sign-mac.mjs",
     "postinstall": "node scripts/postinstall.mjs"
   },
   "dependencies": {
@@ -53,7 +53,7 @@
     "dompurify": "$dompurify"
   },
   "build": {
-    "appId": "com.danromanciuc.vision",
+    "appId": "com.vision.daniversion",
     "productName": "VISION",
     "directories": {
       "output": "dist"
@@ -69,8 +69,16 @@
       "target": "dir",
       "category": "public.app-category.developer-tools",
       "icon": "build/icon.icns",
-      "identity": "-",
+      "identity": null,
       "hardenedRuntime": false
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableCookieEncryption": true,
+      "onlyLoadAppFromAsar": true,
+      "loadBrowserProcessSpecificV8Snapshot": false
     }
   }
 }

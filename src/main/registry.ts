@@ -9,6 +9,7 @@ import { registerContent } from '../features/content/main/contentStore';
 import { registerFocus } from '../features/focus/main/focusStore';
 import { registerInbox } from '../features/inbox/main/inboxStore';
 import { registerProjects } from '../features/projects/main/projectStore';
+import { registerApps } from '../features/apps/main/appsStore';
 import { registerComments } from '../features/projects/main/commentsStore';
 import { registerThumbnails } from '../features/projects/main/thumbnails';
 import { registerWebViews } from '../features/web/main/webViews';
@@ -20,4 +21,4 @@ import { registerPages } from '../features/notion/main/pageStore';
  * Main-process parts of features. Adding a feature with a main side = one line here.
  * (Renderer parts are listed in src/features/registry.ts.)
  */
-export const mainFeatures: Array<() => void> = [registerClaudeTerminal, registerClaudeChat, registerTranscripts, registerAgents, registerInbox, registerTodos, registerProjects, registerComments, registerThumbnails, registerDatabases, registerPages, registerCalendar, registerPlan, registerFocus, registerContent, registerEmbedFrames, registerWebViews];
+export const mainFeatures: Array<() => void> = [registerClaudeTerminal, registerClaudeChat, registerTranscripts, registerAgents, registerInbox, registerTodos, registerProjects, registerComments, registerApps, registerThumbnails, registerDatabases, registerPages, registerCalendar, registerPlan, registerFocus, registerContent, registerEmbedFrames, registerWebViews];

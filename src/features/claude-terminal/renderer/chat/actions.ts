@@ -23,7 +23,8 @@ export interface ActionItem {
 }
 
 export const MODE_LABELS: Record<PermissionMode, string> = {
-  auto: 'Auto (never ask)',
+  // Claude Code's auto mode checks each action and refuses risky ones; it is not "skip all checks".
+  auto: 'Auto (checks each action)',
   default: 'Ask before edits',
   acceptEdits: 'Edit automatically',
   plan: 'Plan first',

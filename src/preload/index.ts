@@ -69,6 +69,11 @@ const api: VisionApi = {
     thumbnail: (link) => ipcRenderer.invoke(IPC.projectsThumbnail, link),
     addChat: (id, sessionId) => ipcRenderer.invoke(IPC.projectsAddChat, id, sessionId),
   },
+  apps: {
+    list: (force) => ipcRenderer.invoke(IPC.appsList, force),
+    clone: (name) => ipcRenderer.invoke(IPC.appsClone, name),
+    setUser: (user) => ipcRenderer.invoke(IPC.appsSetUser, user),
+  },
   comments: {
     read: (rowId, force) => ipcRenderer.invoke(IPC.commentsRead, rowId, force),
     signIn: (rowId) => ipcRenderer.invoke(IPC.commentsSignIn, rowId),

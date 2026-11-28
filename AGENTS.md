@@ -16,6 +16,14 @@
 - Chats: a project keeps every chat (`chats`, migrated from the old single `chatSessionId`); titles come from `window.vision.chat.list()` (saved conversations of the open folder).
 - "Start chat with brief" opens a Claude tab with the project's brief typed in (`params.prefill`, `core/claudeChat.ts`); the chat's session id is saved on the project so "Continue chat" resumes it.
 
+## Apps (`src/features/apps/`, Dani 2026-11-28)
+- Dani's development environment: his GitHub repos (public list of the user in `apps.json`, default `greenducktape`, cached 10 min) matched to clones on this Mac by `remote.origin.url`. Clones are looked for in home's own subfolders (never Desktop, Documents, Downloads, Library and the other folders macOS guards with a prompt), `~/Apps`, `~/AndroidStudioProjects` and recently opened folders. Clone puts new ones in `~/Apps/<name>`. Open = open the folder in VISION (files + Claude).
+
+## Signing and hardening (2026-11-28)
+- `npm run dist` signs with the Mac's Apple Development identity (`scripts/sign-mac.mjs`, found with `security find-identity`, or `VISION_SIGN_IDENTITY`), so macOS keeps folder access and the "VISION Safe Storage" keychain answer across updates. The identity's name stays out of the repo.
+- Electron fuses (`build.electronFuses`): no RunAsNode, no NODE_OPTIONS, no --inspect, cookies encrypted, app only from asar. Playwright can't drive the packaged app because of this; e2e tests use the dev build.
+- Web pages (`persist:web`) get only clipboard writes and full screen; no camera, microphone, location or devices.
+
 ## Coda and Metricool views (`src/features/web/`)
 - `<webview>` pages in the saved session `persist:web` (sign-ins kept). `webviewTag` is on; `will-attach-webview` strips preloads, forces sandbox and only allows the partition and the hosts in `src/shared/webPages.ts`. Sign-in popups (Google, Microsoft, Apple) open as small windows in the same session; other new windows go to the browser. The user agent drops "Electron" so Google's sign-in accepts it.
 - `core/webNav.ts` (`openInWebView`) lets other features show a link in one of these views.

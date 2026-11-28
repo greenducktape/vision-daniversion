@@ -16,7 +16,7 @@ test('the menu and the open feature both sit left; each hides with its button an
     const left = page.locator('.dock-corner .dv-tabs-and-actions-container');
     await expect(page.locator('.dv-tabs-and-actions-container').first()).toHaveCSS('height', '36px');
     const names = await menu(page).getByRole('tab').allTextContents();
-    expect(names.slice(0, 5)).toEqual(['Projects', 'Coda Board', 'Metricool', 'Workspace', 'To-do']);
+    expect(names.slice(0, 5)).toEqual(['Projects', 'Coda Board', 'Metricool', 'Apps', 'Workspace']);
     expect(names.at(-1)).toBe('Settings');
     expect(names).not.toContain('Claude');
     await expect(sidebar.getByRole('button', { name: 'Open Folder' })).toBeVisible();
@@ -76,7 +76,7 @@ test('the panel buttons come after every draggable area on every page, so the wi
         const draggable = [...document.querySelectorAll('*')].filter((element) => getComputedStyle(element).getPropertyValue('-webkit-app-region') === 'drag');
         return buttons.length === 2 && draggable.every((area) => buttons.every((button) => area.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING));
       });
-    for (const name of ['Projects', 'Coda Board', 'Metricool', 'Workspace', 'To-do', 'Boards', 'Database', 'Calendar', 'Settings']) {
+    for (const name of ['Projects', 'Coda Board', 'Metricool', 'Apps', 'Workspace', 'To-do', 'Boards', 'Database', 'Calendar', 'Settings']) {
       await menu(page).getByRole('tab', { name }).click();
       expect(await buttonsLast(), name).toBe(true);
     }

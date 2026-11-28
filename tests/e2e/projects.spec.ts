@@ -66,3 +66,15 @@ test('Projects with real posts (screenshots only)', async () => {
   await page.screenshot({ path: join(SHOTS as string, 'real-cards.png') });
   await app.close();
 });
+
+test('Apps page with the real GitHub repos (screenshot only)', async () => {
+  test.skip(!SHOTS, 'Set VISION_SHOTS');
+  const { userData } = makeFixture();
+  const { app, page } = await launch(userData);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await menu(page).getByRole('tab', { name: 'Apps' }).click();
+  await page.locator('.apps-card').first().waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(SHOTS as string, 'apps.png') });
+  await app.close();
+});

@@ -10,6 +10,7 @@ import type { TodoChange, TodoItem, TodoStatus } from './todos';
 import type { ProjectsApi } from './projects';
 import type { CommentsApi } from './comments';
 import { PROJECT_CHANNELS } from './projectChannels';
+import { APPS_CHANNELS, type AppsApi } from './apps';
 import type { Database } from './databases';
 import type { Page } from './pages';
 import type { AgentsApi, RoutinesApi } from './agentsIpc';
@@ -156,6 +157,7 @@ export interface VisionApi {
   };
   projects: ProjectsApi;
   comments: CommentsApi;
+  apps: AppsApi;
   todos: {
     list(): Promise<TodoItem[]>;
     /** Each returns the whole list after the change. */
@@ -315,6 +317,7 @@ export const IPC = {
   inboxRemove: 'inbox:remove',
   inboxChanged: 'inbox:changed',
   ...PROJECT_CHANNELS,
+  ...APPS_CHANNELS,
   todosList: 'todos:list',
   todosAdd: 'todos:add',
   todosUpdate: 'todos:update',
