@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { PanelLeft } from 'lucide-react';
 import type { SidebarView } from '../core/feature';
@@ -37,7 +37,15 @@ export function FeatureMenu() {
   const peek = usePeek(collapsed);
   const list = useRef<HTMLDivElement>(null);
   const label = collapsed ? 'Show menu' : 'Hide menu';
-  const row = (view: SidebarView) => <MenuRow key={view.id} view={view} active={view.id === activeView} onSelect={selectView} />;
+  const row = (view: SidebarView) => {
+    const Section = view.menuSection;
+    return (
+      <Fragment key={view.id}>
+        <MenuRow view={view} active={view.id === activeView} onSelect={selectView} />
+        {Section && <Section />}
+      </Fragment>
+    );
+  };
 
   return (
     <>

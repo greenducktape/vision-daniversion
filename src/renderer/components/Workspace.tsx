@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FolderLayout } from '../../shared/ipc';
 import { Dock } from '../core/Dock';
 import { useWorkspace } from '../core/workspaceStore';
@@ -59,6 +59,14 @@ function useLayoutSaver(initialDock: unknown) {
   };
 }
 
+/** Keep-alive views opened at least once in this window. */
+function useOpenedKeepAlive(activeView: string, keepAlive: boolean): Set<string> {
+  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  // Adjusting state while rendering (React's pattern for state derived from a change), not in an effect.
+  if (keepAlive && !opened.has(activeView)) setOpened(new Set([...opened, activeView]));
+  return opened;
+}
+
 export function Workspace({ layout }: { layout: FolderLayout | null }) {
   useWatchSync();
   const onLayoutChange = useLayoutSaver(layout?.dock ?? null);
@@ -70,6 +78,7 @@ export function Workspace({ layout }: { layout: FolderLayout | null }) {
   const [activeView] = useActiveView(views);
   const takeoverView = views.find((view) => view.id === activeView);
   const Takeover = takeoverView?.main;
+  const openedKeepAlive = useOpenedKeepAlive(activeView, Boolean(takeoverView?.keepAlive));
 
   return (
     <div className="app-shell relative flex h-full">
@@ -78,7 +87,7 @@ export function Workspace({ layout }: { layout: FolderLayout | null }) {
       <main className={mainClass} hidden={Boolean(Takeover)}>
         <Dock savedLayout={layout?.dock ?? null} onLayoutChange={onLayoutChange} />
       </main>
-      {Takeover && (
+      {Takeover && !takeoverView?.keepAlive && (
         <main className={`${mainClass} flex flex-col`}>
           {!takeoverView?.ownTopBar && <div className="drag-region h-(--title-bar-height) shrink-0" />}
           <ErrorBoundary name="Page">
@@ -86,6 +95,17 @@ export function Workspace({ layout }: { layout: FolderLayout | null }) {
           </ErrorBoundary>
         </main>
       )}
+      {/* Web pages stay mounted once opened, so Coda and Metricool keep their place. */}
+      {views.filter((view) => view.keepAlive && view.main && (view.id === activeView || openedKeepAlive.has(view.id))).map((view) => {
+        const Page = view.main as NonNullable<typeof view.main>;
+        return (
+          <main key={view.id} className={`${mainClass} flex flex-col`} hidden={view.id !== activeView} style={{ display: view.id === activeView ? undefined : 'none' }}>
+            <ErrorBoundary name={view.title}>
+              <Page />
+            </ErrorBoundary>
+          </main>
+        );
+      })}
       <Sidebar />
       <CommandPalette />
     </div>

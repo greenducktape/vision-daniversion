@@ -1,0 +1,513 @@
+/* Projects (Dani, 2026-11-28): the posts as cards on the left, the open post's details on the right. */
+.projects-page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-card);
+}
+
+.projects-main {
+  min-width: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-8) var(--space-12);
+}
+
+.menu-collapsed .projects-main {
+  padding-top: var(--space-4);
+}
+
+.projects-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.projects-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.projects-title-row .page-title {
+  margin: 0;
+}
+
+.proj-icon {
+  color: var(--color-text-muted);
+}
+
+.projects-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.proj-tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.proj-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: 15px;
+  color: var(--color-text-muted);
+  font-weight: 500;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+
+.proj-tab:hover {
+  background: var(--color-row-hover);
+}
+
+.proj-tab:active {
+  transform: scale(0.97);
+}
+
+.proj-tab[aria-checked='true'] {
+  background: var(--color-row-selected);
+  color: var(--color-text);
+}
+
+.proj-new {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: 6px;
+  background: var(--color-notion-blue);
+  color: var(--color-on-accent);
+  font-weight: 500;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+
+.proj-new:hover {
+  background: var(--color-notion-blue-hover);
+}
+
+.proj-new:active {
+  transform: scale(0.97);
+}
+
+.proj-error,
+.proj-sync-error {
+  color: var(--color-danger);
+}
+
+.proj-error {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-soft);
+}
+
+.proj-sync {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.proj-sync-error {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projects-search {
+  display: flex;
+  min-width: 200px;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: 15px;
+  background: var(--color-row-hover);
+  color: var(--color-text-faint);
+}
+
+.projects-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.projects-empty {
+  padding: var(--space-8) 0;
+  text-align: center;
+}
+
+/* Cards: kind and status on top, the title, two lines of caption, what is linked. */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.project-card {
+  display: flex;
+  min-height: 140px;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-control);
+  text-align: left;
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.project-card:hover {
+  background: var(--color-row-hover);
+}
+
+.project-card:active {
+  transform: scale(0.98);
+}
+
+.project-card[data-selected='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--color-accent),
+    var(--shadow-control);
+}
+
+/* Corrections waiting: a red edge, so they are seen first. */
+.project-card[data-status='Korrektur'] {
+  box-shadow:
+    inset 3px 0 0 var(--color-tag-red-text),
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-control);
+}
+
+.project-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.proj-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--size-small);
+}
+
+.project-tag {
+  padding: 1px var(--space-2);
+  border-radius: 4px;
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.project-card-title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.project-card-caption {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--size-small);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.project-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+/* The open post, like Notion's side peek. */
+.proj-detail {
+  display: flex;
+  width: 440px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-6) var(--space-8);
+  box-shadow: inset 1px 0 0 var(--color-border);
+}
+
+.proj-detail-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.proj-title-input {
+  field-sizing: content;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.proj-turn {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.proj-props {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.proj-prop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.proj-prop select,
+.proj-prop input,
+.proj-input {
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.proj-input {
+  flex: 1;
+}
+
+.proj-prop select:focus,
+.proj-prop input:focus,
+.proj-input:focus,
+.proj-text:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.proj-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  box-shadow:
+    inset 0 1px 0 var(--color-border),
+    inset 0 -1px 0 var(--color-border);
+}
+
+.proj-link-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.proj-link-label {
+  display: inline-flex;
+  width: 130px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  color: var(--color-text-muted);
+}
+
+.proj-link-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.proj-drive-list {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.proj-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: 4px;
+  background: var(--color-tag-blue);
+  color: var(--color-tag-blue-text);
+  font-size: var(--size-small);
+}
+
+.proj-chip a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.proj-chip button {
+  display: inline-flex;
+  opacity: 0.6;
+}
+
+.proj-chip button:hover {
+  opacity: 1;
+}
+
+.proj-section-head {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.proj-text {
+  resize: vertical;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1.5;
+  user-select: text;
+}
+
+.proj-hint {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+/* Connect Coda dialog. */
+.proj-dialog-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.proj-dialog {
+  display: flex;
+  width: 440px;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-popover);
+}
+
+.proj-steps {
+  margin: 0;
+  padding-left: var(--space-6);
+  line-height: 1.6;
+}
+
+.proj-dialog-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.proj-spin {
+  animation: proj-spin 0.9s linear infinite;
+}
+
+@keyframes proj-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Under Projects in the menu: the posts in progress, indented like Notion's sub-pages. */
+.menu-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 0 var(--space-2);
+}
+
+.menu-subrow {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  height: 26px;
+  padding: 0 var(--space-2) 0 var(--space-6);
+  border-radius: var(--radius-row);
+  color: var(--color-text-muted);
+  font-size: var(--size-small);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.menu-subrow:hover,
+.menu-subrow[data-selected='true'] {
+  background: var(--color-row-hover);
+  color: var(--color-text);
+}
+
+.menu-subrow-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--color-tag-blue-text);
+}
+
+.menu-subrow[data-status='Korrektur'] .menu-subrow-dot {
+  background: var(--color-tag-red-text);
+}
+
+.menu-subrow[data-status='Prüfen'] .menu-subrow-dot {
+  background: var(--color-tag-yellow-text);
+}
+
+.menu-subrow[data-status='Freigegeben'] .menu-subrow-dot {
+  background: var(--color-tag-green-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proj-spin {
+    animation: none;
+    opacity: 0.5;
+  }
+
+  .project-card:active,
+  .proj-tab:active,
+  .proj-new:active {
+    transform: none;
+  }
+}

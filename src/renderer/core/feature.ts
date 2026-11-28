@@ -21,6 +21,10 @@ export interface SidebarView {
   header?: ComponentType;
   /** Sits at the bottom of the menu, like Notion's Settings. */
   pinBottom?: boolean;
+  /** The `main` page stays mounted while other views show (web pages keep their place and sign-in). */
+  keepAlive?: boolean;
+  /** Shown in the menu right under this view's row, e.g. the open projects or recent folders. */
+  menuSection?: ComponentType;
 }
 
 /** A tab in the Workspace panel's top row (Files, Claude, Calendar), like VS Code's sidebar tabs. */

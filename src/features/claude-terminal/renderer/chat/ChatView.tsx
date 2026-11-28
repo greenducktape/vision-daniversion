@@ -102,12 +102,12 @@ function copyAsPlainText(event: ClipboardEvent) {
 }
 
 /** A Claude conversation as a chat, like Claude Code in VS Code. */
-export function ChatView({ chat }: { chat: ChatSession }) {
+export function ChatView({ chat, prefill }: { chat: ChatSession; prefill?: string }) {
   const { state } = chat;
   const { ref: scrollRef, onScroll } = useStickToBottom(state);
   const waiting = state.permissions.length > 0 || state.questions.length > 0;
   const working = state.phase === 'working';
-  const draft = useDraft();
+  const draft = useDraft(prefill);
 
   return (
     <div className="relative isolate flex h-full min-h-0 flex-col" onDragOver={draft.onDragOver} onDrop={draft.onDrop}>

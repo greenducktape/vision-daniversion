@@ -39,9 +39,10 @@ function appendMention(current: string, mention: string): string {
 }
 
 /** What you're typing to Claude, plus pasted or dropped images. Drop anywhere in the chat, no Shift needed. */
-export function useDraft(): Draft {
+/** `initialText` starts the box with a message ready to send (a project's brief). */
+export function useDraft(initialText = ''): Draft {
   const folder = useWorkspace((state) => state.folder);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [images, setImages] = useState<ChatImage[]>([]);
   const [error, setError] = useState<string | null>(null);
 

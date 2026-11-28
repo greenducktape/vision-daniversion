@@ -56,6 +56,17 @@ const api: VisionApi = {
     remove: (id) => ipcRenderer.invoke(IPC.inboxRemove, id),
     onChange: (callback) => subscribe(IPC.inboxChanged, callback),
   },
+  projects: {
+    list: () => ipcRenderer.invoke(IPC.projectsList),
+    add: (title, kind) => ipcRenderer.invoke(IPC.projectsAdd, title, kind),
+    update: (id, change) => ipcRenderer.invoke(IPC.projectsUpdate, id, change),
+    remove: (id) => ipcRenderer.invoke(IPC.projectsRemove, id),
+    onChange: (callback) => subscribe(IPC.projectsChanged, callback),
+    syncState: () => ipcRenderer.invoke(IPC.projectsSyncState),
+    sync: () => ipcRenderer.invoke(IPC.projectsSync),
+    setToken: (token) => ipcRenderer.invoke(IPC.projectsSetToken, token),
+    driveFolders: () => ipcRenderer.invoke(IPC.projectsDriveFolders),
+  },
   todos: {
     list: () => ipcRenderer.invoke(IPC.todosList),
     add: (text, status) => ipcRenderer.invoke(IPC.todosAdd, text, status),

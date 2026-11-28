@@ -1,0 +1,229 @@
+/**
+ * Projects (Dani, 2026-11-28): one social post from first draft to published. A project ties
+ * together everything that used to be spread over tabs: its Coda row (status, caption, client
+ * comments), its Drive files, its Claude chat, and its Metricool post once it is scheduled.
+ * Pure and unit tested; saved by `src/features/projects/main/projectStore.ts`.
+ */
+
+export const PROJECT_KINDS = ['carousel', 'post', 'video'] as const;
+export type ProjectKind = (typeof PROJECT_KINDS)[number];
+
+/** The Coda board's status options, spelled exactly as in Coda ("Posts Prüfen" table). */
+export const PROJECT_STATUSES = ['Idee', 'In Arbeit', 'Prüfen', 'Korrektur', 'Freigegeben', 'Posted', 'Canceled'] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+/** Statuses that count as "being worked on": shown first and in the menu. */
+export const ACTIVE_STATUSES: readonly ProjectStatus[] = ['In Arbeit', 'Korrektur', 'Prüfen', 'Freigegeben'];
+
+export interface Project {
+  id: string;
+  title: string;
+  kind: ProjectKind;
+  status: ProjectStatus;
+  /** The row in Coda; set when the project came from (or was linked to) the board. */
+  codaRowId?: string;
+  /** Opens the row in Coda, where the client's comments are. */
+  codaLink?: string;
+  /** Google Drive links of the media (video, slides, folder). */
+  driveLinks: string[];
+  caption: string;
+  /** The Claude conversation for this post, continued from the project. */
+  chatSessionId?: string;
+  /** The post in Metricool's planner once it is scheduled. */
+  metricoolLink?: string;
+  /** Planned publishing day, YYYY-MM-DD. */
+  plannedFor?: string;
+  notes: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type ProjectChange = Partial<Omit<Project, 'id' | 'createdAt' | 'updatedAt'>>;
+
+/** One row read from the Coda board. */
+export interface CodaRow {
+  rowId: string;
+  title: string;
+  status: string;
+  link: string;
+  caption: string;
+  browserLink: string;
+}
+
+export const MAX_PROJECTS = 1000;
+const MAX_TEXT = 20_000;
+
+export function isProjectKind(value: unknown): value is ProjectKind {
+  return typeof value === 'string' && (PROJECT_KINDS as readonly string[]).includes(value);
+}
+
+export function isProjectStatus(value: unknown): value is ProjectStatus {
+  return typeof value === 'string' && (PROJECT_STATUSES as readonly string[]).includes(value);
+}
+
+function text(value: unknown, max = MAX_TEXT): string {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+
+function optionalText(value: unknown, max = 2000): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim().slice(0, max) : undefined;
+}
+
+/** Only web links; anything else (javascript:, file:) is dropped. */
+export function isWebLink(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+/** Pulls every web link out of a cell or a pasted block of text. */
+export function extractLinks(value: string): string[] {
+  const found = value.match(/https?:\/\/[^\s,;"'<>)\]]+/g) ?? [];
+  return [...new Set(found.filter(isWebLink))];
+}
+
+/** Guesses the kind from the title and the file links ("Reel", ".mp4", "Carousel", "Slides"). */
+export function guessKind(title: string, links: string[] = []): ProjectKind {
+  const haystack = `${title} ${links.join(' ')}`.toLowerCase();
+  if (/\b(reel|video|clip|interview|recap|aftermovie)\b|\.(mp4|mov)\b/.test(haystack)) return 'video';
+  if (/\b(carou?ss?el|karussell|slides?|podium|top ?5|ergebnis)\b|\.pdf\b/.test(haystack)) return 'carousel';
+  return 'post';
+}
+
+export function normalizeProject(raw: unknown): Project | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const value = raw as Record<string, unknown>;
+  if (typeof value.id !== 'string' || value.id === '') return null;
+  const driveLinks = Array.isArray(value.driveLinks) ? value.driveLinks.filter(isWebLink).slice(0, 50) : [];
+  return {
+    id: value.id,
+    title: text(value.title, 300) || 'Untitled',
+    kind: isProjectKind(value.kind) ? value.kind : 'post',
+    status: isProjectStatus(value.status) ? value.status : 'In Arbeit',
+    codaRowId: optionalText(value.codaRowId, 200),
+    codaLink: isWebLink(value.codaLink) ? value.codaLink : undefined,
+    driveLinks,
+    caption: text(value.caption),
+    chatSessionId: optionalText(value.chatSessionId, 100),
+    metricoolLink: isWebLink(value.metricoolLink) ? value.metricoolLink : undefined,
+    plannedFor: typeof value.plannedFor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.plannedFor) ? value.plannedFor : undefined,
+    notes: text(value.notes),
+    createdAt: typeof value.createdAt === 'number' ? value.createdAt : 0,
+    updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
+  };
+}
+
+export function normalizeProjects(raw: unknown): Project[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(normalizeProject).filter((project): project is Project => project !== null).slice(0, MAX_PROJECTS);
+}
+
+/** Keeps only valid fields of a change; `null` when nothing valid is left. */
+export function cleanChange(raw: unknown): ProjectChange | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const merged = normalizeProject({ id: 'x', ...(raw as object) });
+  if (!merged) return null;
+  const change: ProjectChange = {};
+  for (const key of Object.keys(raw) as Array<keyof ProjectChange>) {
+    if (key in merged) (change as Record<string, unknown>)[key] = merged[key];
+  }
+  return Object.keys(change).length > 0 ? change : null;
+}
+
+export function applyChange(projects: Project[], id: string, change: ProjectChange, now: number): Project[] {
+  return projects.map((project) => (project.id === id ? { ...project, ...change, id, updatedAt: now } : project));
+}
+
+/**
+ * Brings the Coda board into the projects: rows already linked are updated (title, status,
+ * caption, Drive link, Coda link, the things Coda owns); new rows become projects. Things only
+ * VISION knows (kind, chat, Metricool link, notes) are kept. Rows without a title are skipped.
+ */
+export function mergeCodaRows(projects: Project[], rows: CodaRow[], now: number, newId: () => string): Project[] {
+  const byRow = new Map(projects.filter((project) => project.codaRowId).map((project) => [project.codaRowId, project]));
+  const next = [...projects];
+  for (const row of rows) {
+    const title = row.title.trim();
+    if (!title) continue;
+    const links = extractLinks(row.link);
+    const status = isProjectStatus(row.status) ? row.status : undefined;
+    const existing = byRow.get(row.rowId);
+    if (existing) {
+      const updated: Project = {
+        ...existing,
+        title,
+        status: status ?? existing.status,
+        caption: row.caption || existing.caption,
+        codaLink: isWebLink(row.browserLink) ? row.browserLink : existing.codaLink,
+        driveLinks: [...new Set([...links, ...existing.driveLinks])],
+      };
+      const changed = JSON.stringify(updated) !== JSON.stringify(existing);
+      next[next.indexOf(existing)] = changed ? { ...updated, updatedAt: now } : existing;
+      continue;
+    }
+    next.push({
+      id: newId(),
+      title,
+      kind: guessKind(title, links),
+      status: status ?? 'In Arbeit',
+      codaRowId: row.rowId,
+      codaLink: isWebLink(row.browserLink) ? row.browserLink : undefined,
+      driveLinks: links,
+      caption: row.caption,
+      notes: '',
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  return next.slice(-MAX_PROJECTS);
+}
+
+/** The order on the Projects page: active work first (corrections on top), then newest. */
+export function sortProjects(projects: Project[]): Project[] {
+  const rank = (project: Project) => {
+    const index = ['Korrektur', 'In Arbeit', 'Prüfen', 'Freigegeben', 'Idee', 'Posted', 'Canceled'].indexOf(project.status);
+    return index === -1 ? 99 : index;
+  };
+  return [...projects].sort((a, b) => rank(a) - rank(b) || b.updatedAt - a.updatedAt);
+}
+
+/** The text handed to Claude when a project's chat starts, so it knows which post this is. */
+export function projectBrief(project: Project): string {
+  const lines = [
+    `Projekt: ${project.title} (${project.kind}, Status ${project.status})`,
+    project.codaLink ? `Coda-Zeile: ${project.codaLink}` : '',
+    project.codaRowId ? `Coda Row-ID: ${project.codaRowId} (Doc adITb5Jd06, Tabelle grid-Wp6zkn2zbe)` : '',
+    ...project.driveLinks.map((link) => `Drive: ${link}`),
+    project.metricoolLink ? `Metricool: ${project.metricoolLink}` : '',
+    project.caption ? `\nCaption:\n${project.caption}` : '',
+    project.notes ? `\nNotizen:\n${project.notes}` : '',
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+/** Whether the Coda board is connected and how the last sync went. */
+export interface ProjectsSync {
+  connected: boolean;
+  lastSync: number | null;
+  error: string | null;
+}
+
+/** `window.vision.projects`: every call returns the whole list after the change. */
+export interface ProjectsApi {
+  list(): Promise<Project[]>;
+  add(title: string, kind?: ProjectKind): Promise<Project[]>;
+  update(id: string, change: ProjectChange): Promise<Project[]>;
+  remove(id: string): Promise<Project[]>;
+  onChange(callback: (projects: Project[]) => void): () => void;
+  syncState(): Promise<ProjectsSync>;
+  /** Reads the Coda board into the projects. */
+  sync(): Promise<ProjectsSync>;
+  /** Checks and saves the Coda API token (encrypted); `null` disconnects. */
+  setToken(token: string | null): Promise<ProjectsSync>;
+  /** Google Drive for desktop's folders on this Mac (My Drive, Shared drives). */
+  driveFolders(): Promise<string[]>;
+}

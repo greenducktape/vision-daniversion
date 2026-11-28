@@ -1,0 +1,62 @@
+/* Coda and Metricool inside VISION: a slim toolbar in the 36px top row, the page below. */
+.web-page {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: var(--color-card);
+}
+
+.web-bar {
+  display: flex;
+  height: var(--title-bar-height);
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  box-shadow: inset 0 -1px 0 var(--color-border);
+}
+
+/* Room for the traffic lights and the menu button when the menu is hidden. */
+.menu-collapsed .web-bar {
+  padding-left: var(--title-bar-inset);
+}
+
+.sidebar-collapsed .web-bar {
+  padding-right: var(--title-bar-inset-right);
+}
+
+.web-bar-buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.web-url {
+  min-width: 0;
+  flex: 1;
+  color: var(--color-text-faint);
+}
+
+.web-frame {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  border: 0;
+}
+
+.web-spin {
+  animation: web-spin 0.9s linear infinite;
+}
+
+@keyframes web-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .web-spin {
+    animation: none;
+    opacity: 0.5;
+  }
+}

@@ -127,6 +127,8 @@ export function createWindow(folder: string | null, bounds: WindowBounds | null 
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Coda and Metricool pages (src/features/web); checked in will-attach-webview.
+      webviewTag: true,
     },
   });
   const webContentsId = window.webContents.id;

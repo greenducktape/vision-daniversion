@@ -7,13 +7,14 @@ import { ExplorerView, startCreate } from './renderer/ExplorerView';
 import { useFileSearch } from './renderer/FileSearch';
 import { revealPath, showFilesPanel } from './renderer/revealPath';
 import { fileSearchProvider } from './renderer/fileSearchProvider';
+import { FoldersMenu } from './renderer/FoldersMenu';
 
 setRevealHandler((path) => void revealPath(path));
 
 export const explorerFeature: Feature = {
   id: 'explorer',
   name: 'Explorer',
-  sidebarViews: [{ id: 'explorer', title: 'Workspace', icon: createElement(Files, { size: 16, strokeWidth: 1.5 }), component: WorkspacePanel, header: WorkspaceTabStrip }],
+  sidebarViews: [{ id: 'explorer', title: 'Workspace', icon: createElement(Files, { size: 16, strokeWidth: 1.5 }), component: WorkspacePanel, header: WorkspaceTabStrip, menuSection: FoldersMenu }],
   workspaceTabs: [{ id: 'files', title: 'Files', icon: createElement(Files, { size: 16, strokeWidth: 1.5 }), component: ExplorerView }],
   searchProviders: [fileSearchProvider],
   commands: [

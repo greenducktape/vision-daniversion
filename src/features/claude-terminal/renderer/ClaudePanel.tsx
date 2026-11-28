@@ -106,10 +106,10 @@ function useChatSync(panel: DockviewPanelApi, chat: ChatSession): void {
   }, [panel, state.sessionId]);
 }
 
-function ChatTab({ panel, sessionId, mode }: { panel: DockviewPanelApi; sessionId: string | null; mode: PermissionMode }) {
+function ChatTab({ panel, sessionId, mode, prefill }: { panel: DockviewPanelApi; sessionId: string | null; mode: PermissionMode; prefill?: string }) {
   const chat = useChatSession(sessionId, mode);
   useChatSync(panel, chat);
-  return <ChatView chat={chat} />;
+  return <ChatView chat={chat} prefill={prefill} />;
 }
 
 function TerminalOverlay({ status, onRestart }: { status: ClaudeStatus; onRestart: () => void }) {
@@ -184,7 +184,7 @@ export function ClaudePanel({ api, params }: IDockviewPanelProps<TabParams>) {
         )}
       </div>
       {view === 'chat' ? (
-        <ChatTab key="chat" panel={api} sessionId={sessionId} mode={mode} />
+        <ChatTab key="chat" panel={api} sessionId={sessionId} mode={mode} prefill={sessionId ? undefined : params.prefill} />
       ) : (
         <TerminalTab key="terminal" panelId={api.id} sessionId={sessionId} restartRef={restartTerminal} />
       )}
