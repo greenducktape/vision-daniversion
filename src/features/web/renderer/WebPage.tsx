@@ -69,9 +69,13 @@ function AddressBar({ url, onGo }: { url: string; onGo: (url: string) => void })
  */
 export function WebPage({ viewId, title, home }: Props) {
   const ref = useRef<WebviewTag>(null);
-  const [url, setUrl] = useState(home);
-  const [loading, setLoading] = useState(true);
   const request = useWebNav((state) => state.requests[viewId]);
+  // Opened from a project for the first time: start right on the requested row, not the start page.
+  const [startUrl] = useState(() => request?.url ?? home);
+  const [url, setUrl] = useState(startUrl);
+  const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false);
+  const handled = useRef<number | null>(request?.at ?? null);
 
   useEffect(() => {
     const view = ref.current;
@@ -79,11 +83,15 @@ export function WebPage({ viewId, title, home }: Props) {
     const onNavigate = (event: { url: string }) => setUrl(event.url);
     const onStart = () => setLoading(true);
     const onStop = () => setLoading(false);
+    // loadURL throws until the page's first dom-ready; links asked for before then wait for it.
+    const onReady = () => setReady(true);
+    view.addEventListener('dom-ready', onReady);
     view.addEventListener('did-navigate', onNavigate);
     view.addEventListener('did-navigate-in-page', onNavigate);
     view.addEventListener('did-start-loading', onStart);
     view.addEventListener('did-stop-loading', onStop);
     return () => {
+      view.removeEventListener('dom-ready', onReady);
       view.removeEventListener('did-navigate', onNavigate);
       view.removeEventListener('did-navigate-in-page', onNavigate);
       view.removeEventListener('did-start-loading', onStart);
@@ -92,8 +100,10 @@ export function WebPage({ viewId, title, home }: Props) {
   }, []);
 
   useEffect(() => {
-    if (request && ref.current) void ref.current.loadURL(request.url).catch(() => undefined);
-  }, [request]);
+    if (!request || !ready || !ref.current || handled.current === request.at) return;
+    handled.current = request.at;
+    void ref.current.loadURL(request.url).catch(() => undefined);
+  }, [request, ready]);
 
   const act = (run: (view: WebviewTag) => void) => () => {
     if (ref.current) run(ref.current);
@@ -112,16 +122,16 @@ export function WebPage({ viewId, title, home }: Props) {
           <button className="icon-button" title="Reload" aria-label="Reload" onClick={act((view) => view.reload())}>
             <RotateCw size={14} strokeWidth={1.5} className={loading ? 'web-spin' : undefined} />
           </button>
-          <button className="icon-button" title={`${title} start page`} aria-label="Start page" onClick={act((view) => void view.loadURL(home).catch(() => undefined))}>
+          <button className="icon-button" title={`${title} start page`} aria-label="Start page" onClick={act((view) => ready && void view.loadURL(home).catch(() => undefined))}>
             <Home size={14} strokeWidth={1.5} />
           </button>
         </div>
-        <AddressBar url={url} onGo={(next) => ref.current && void ref.current.loadURL(next).catch(() => undefined)} />
+        <AddressBar url={url} onGo={(next) => ready && ref.current && void ref.current.loadURL(next).catch(() => undefined)} />
         <button className="icon-button no-drag" title="Open in browser" aria-label="Open in browser" onClick={() => window.open(url, '_blank')}>
           <ExternalLink size={14} strokeWidth={1.5} />
         </button>
       </div>
-      <webview ref={ref as unknown as Ref<HTMLWebViewElement>} className="web-frame" src={home} partition={WEB_PARTITION} allowpopups={'true' as unknown as boolean} />
+      <webview ref={ref as unknown as Ref<HTMLWebViewElement>} className="web-frame" src={startUrl} partition={WEB_PARTITION} allowpopups={'true' as unknown as boolean} />
     </div>
   );
 }

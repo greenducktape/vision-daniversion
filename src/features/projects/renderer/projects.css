@@ -262,17 +262,21 @@
   gap: var(--space-1);
 }
 
+.proj-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
 .proj-title-input {
-  field-sizing: content;
-  resize: none;
+  width: 100%;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--color-text);
-  font: inherit;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-family: inherit;
 }
 
 .proj-turn {
@@ -514,4 +518,79 @@
   .proj-new:active {
     transform: none;
   }
+}
+
+/* Board (Dani, 2026-11-28): the Coda board's statuses as columns; drag a card to change its status. */
+.proj-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(150px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+  overflow-x: auto;
+}
+
+.proj-board-column {
+  display: flex;
+  min-height: 160px;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--color-row-hover);
+  transition: box-shadow var(--duration-fast) var(--ease);
+}
+
+.proj-board-column[data-over='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.proj-board-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1);
+}
+
+.proj-board-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  background: var(--color-card);
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-control);
+  text-align: left;
+  cursor: grab;
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.proj-board-card:active {
+  transform: scale(0.98);
+  cursor: grabbing;
+}
+
+.proj-board-card[data-selected='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--color-accent),
+    var(--shadow-control);
+}
+
+.proj-board-card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.proj-board-card-title svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+}
+
+.proj-input[aria-invalid='true'] {
+  border-color: var(--color-danger);
 }

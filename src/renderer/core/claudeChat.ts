@@ -15,7 +15,13 @@ export function openLinkedClaudeChat(options: { key: string; title: string; sess
   const open = api?.panels.find((panel) => panel.view.contentComponent === CLAUDE_TAB && (panel.params as { sessionId?: string } | undefined)?.sessionId === options.sessionId && options.sessionId);
   if (open) return focusPanel(open.id);
   const id = `claude:${options.key}`;
-  if (api?.getPanel(id)) return focusPanel(id);
+  const existing = api?.getPanel(id);
+  if (existing) {
+    // The chat may have started after VISION restarted (no listener then): remember it now.
+    const started = (existing.params as { sessionId?: unknown } | undefined)?.sessionId;
+    if (typeof started === 'string' && started !== options.sessionId) options.onSessionId(started);
+    return focusPanel(id);
+  }
   openOwnGroupPanel(CLAUDE_TAB, id, options.title, options.sessionId ? { sessionId: options.sessionId } : { prefill: options.prefill ?? '' });
   const panel = getDockApi()?.getPanel(id);
   if (!panel || options.sessionId) return;

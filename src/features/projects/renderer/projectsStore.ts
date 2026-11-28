@@ -3,6 +3,18 @@ import { create } from 'zustand';
 import type { Project, ProjectChange, ProjectKind, ProjectsSync } from '../../../shared/projects';
 import { useActiveViewStore } from '../../../renderer/core/activeView';
 
+/** Main's own message ("Coda refused…") without Electron's "Error invoking remote method" wrapper. */
+export function errorText(reason: unknown): string {
+  const message = reason instanceof Error ? reason.message : '';
+  const own = message.match(/Error: (Co(?:da|nnect)[^]*)$/)?.[1];
+  return own ?? 'That did not save. Try again.';
+}
+
+/** A post's name without the file extension the board uses as title ("Recap Bretten.mp4" → "Recap Bretten"). */
+export function displayTitle(title: string): string {
+  return title.replace(/\.(mp4|mov|pdf|png|jpe?g|zip)$/i, '').trim() || title;
+}
+
 /** The saved projects, kept in sync with every window. Null while loading. */
 export function useProjects() {
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -13,7 +25,7 @@ export function useProjects() {
   }, []);
   const run = (action: Promise<Project[]>) => {
     setError(null);
-    action.then(setProjects, () => setError('That did not save. Try again.'));
+    action.then(setProjects, (reason: unknown) => setError(errorText(reason)));
   };
   return { projects, error, run };
 }
@@ -24,14 +36,26 @@ export function updateProject(id: string, change: ProjectChange): Promise<Projec
 
 export type KindFilter = ProjectKind | 'all';
 export type StageFilter = 'active' | 'all' | 'done';
+export type ProjectsLayout = 'cards' | 'board';
+const LAYOUT_KEY = 'vision.projectsLayout';
+
+function readLayout(): ProjectsLayout {
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === 'board' ? 'board' : 'cards';
+  } catch {
+    return 'cards';
+  }
+}
 
 interface PageState {
   selectedId: string | null;
   kind: KindFilter;
   stage: StageFilter;
   query: string;
+  /** Cards (filterable list) or the Coda-style board; remembered across launches. */
+  layout: ProjectsLayout;
   select: (id: string | null) => void;
-  set: (change: Partial<Pick<PageState, 'kind' | 'stage' | 'query'>>) => void;
+  set: (change: Partial<Pick<PageState, 'kind' | 'stage' | 'query' | 'layout'>>) => void;
 }
 
 /** Which project is open and how the list is filtered (kept while switching views). */
@@ -40,8 +64,18 @@ export const useProjectsPage = create<PageState>((set) => ({
   kind: 'all',
   stage: 'active',
   query: '',
+  layout: readLayout(),
   select: (selectedId) => set({ selectedId }),
-  set: (change) => set(change),
+  set: (change) => {
+    if (change.layout) {
+      try {
+        localStorage.setItem(LAYOUT_KEY, change.layout);
+      } catch {
+        // Not remembering the view is fine; it still switches.
+      }
+    }
+    set(change);
+  },
 }));
 
 /** Opens the Projects page on one project (from the menu). */

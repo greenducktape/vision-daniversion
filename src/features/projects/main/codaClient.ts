@@ -80,14 +80,26 @@ export async function fetchBoardRows(token: string): Promise<CodaRow[]> {
   return rows;
 }
 
-/** Writes a new status into the row's Status cell. */
-export async function setRowStatus(token: string, rowId: string, status: string): Promise<void> {
+/** The cells VISION can change in Coda. */
+export interface CodaCells {
+  status?: string;
+  caption?: string;
+}
+
+/** Writes status and/or caption into the row (Coda applies it a moment later). */
+export async function updateRowCells(token: string, rowId: string, cells: CodaCells): Promise<void> {
+  const list = [
+    ...(cells.status === undefined ? [] : [{ column: COLUMNS.status, value: cells.status }]),
+    ...(cells.caption === undefined ? [] : [{ column: COLUMNS.caption, value: cells.caption }]),
+  ];
+  if (list.length === 0) return;
   const url = `${API}/docs/${CODA_DOC_ID}/tables/${CODA_TABLE_ID}/rows/${encodeURIComponent(rowId)}`;
   const response = await fetch(url, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ row: { cells: [{ column: COLUMNS.status, value: status }] } }),
+    body: JSON.stringify({ row: { cells: list } }),
     signal: AbortSignal.timeout(20_000),
   });
-  if (!response.ok) throw new CodaError(`Coda did not take the new status (${response.status}).`);
+  if (response.status === 401 || response.status === 403) throw new CodaError('Coda refused the change: the API token can only read. Make a token with write access.');
+  if (!response.ok) throw new CodaError(`Coda did not take the change (${response.status}).`);
 }

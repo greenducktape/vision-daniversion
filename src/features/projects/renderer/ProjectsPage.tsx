@@ -1,9 +1,10 @@
 import { FolderKanban, Plus, Search } from 'lucide-react';
 import { ACTIVE_STATUSES, PROJECT_KINDS, sortProjects, type Project } from '../../../shared/projects';
 import { CodaConnect } from './CodaConnect';
+import { ProjectBoard } from './ProjectBoard';
 import { ProjectDetail } from './ProjectDetail';
 import { KIND_LABELS, KindIcon, StatusTag, turnLabel } from './projectLook';
-import { useProjects, useProjectsPage, type KindFilter, type StageFilter } from './projectsStore';
+import { displayTitle, useProjects, useProjectsPage, type KindFilter, type StageFilter } from './projectsStore';
 import './projects.css';
 
 const STAGES: { value: StageFilter; label: string }[] = [
@@ -32,7 +33,7 @@ function ProjectCard({ project, selected, onOpen }: { project: Project; selected
         </span>
         <StatusTag status={project.status} />
       </span>
-      <span className="project-card-title">{project.title}</span>
+      <span className="project-card-title">{displayTitle(project.title)}</span>
       {project.caption && <span className="project-card-caption">{project.caption}</span>}
       <span className="project-card-links caption">
         {turn && <span>{turn}</span>}
@@ -47,17 +48,26 @@ function ProjectCard({ project, selected, onOpen }: { project: Project; selected
 }
 
 function Filters({ projects }: { projects: Project[] }) {
-  const { kind, stage, query, set } = useProjectsPage();
+  const { kind, stage, query, layout, set } = useProjectsPage();
   const count = (value: KindFilter) => visible(projects, value, stage, '').length;
   return (
     <div className="projects-filters">
-      <div className="proj-tabs" role="radiogroup" aria-label="Stage">
-        {STAGES.map(({ value, label }) => (
-          <button key={value} className="proj-tab" role="radio" aria-checked={stage === value} onClick={() => set({ stage: value })}>
-            {label}
+      <div className="proj-tabs" role="radiogroup" aria-label="View">
+        {(['cards', 'board'] as const).map((value) => (
+          <button key={value} className="proj-tab" role="radio" aria-checked={layout === value} onClick={() => set({ layout: value })}>
+            {value === 'cards' ? 'Cards' : 'Board'}
           </button>
         ))}
       </div>
+      {layout === 'cards' && (
+        <div className="proj-tabs" role="radiogroup" aria-label="Stage">
+          {STAGES.map(({ value, label }) => (
+            <button key={value} className="proj-tab" role="radio" aria-checked={stage === value} onClick={() => set({ stage: value })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="proj-tabs" role="radiogroup" aria-label="Kind">
         <button className="proj-tab" role="radio" aria-checked={kind === 'all'} onClick={() => set({ kind: 'all' })}>
           Everything <span className="caption">{count('all')}</span>
@@ -79,7 +89,7 @@ function Filters({ projects }: { projects: Project[] }) {
 /** Every post Dani works on, with its Coda row, Drive files, Claude chat and Metricool post in one place. */
 export function ProjectsPage() {
   const { projects, error, run } = useProjects();
-  const { selectedId, kind, stage, query, select } = useProjectsPage();
+  const { selectedId, kind, stage, query, layout, select } = useProjectsPage();
   const list = projects ? visible(projects, kind, stage, query) : [];
   const selected = projects?.find((project) => project.id === selectedId) ?? null;
 
@@ -106,16 +116,20 @@ export function ProjectsPage() {
         </div>
         {error && <div className="proj-error" role="alert">{error}</div>}
         {projects === null && !error && <div className="spinner mx-auto mt-6" aria-label="Loading projects" />}
-        {projects && list.length === 0 && (
+        {projects && layout === 'cards' && list.length === 0 && (
           <p className="projects-empty caption">
             {projects.length === 0 ? 'No projects yet. Connect the Coda board to bring in every post, or start one with New post.' : 'Nothing matches these filters.'}
           </p>
         )}
-        <div className="projects-grid">
-          {list.map((project) => (
-            <ProjectCard key={project.id} project={project} selected={project.id === selectedId} onOpen={() => select(project.id)} />
-          ))}
-        </div>
+        {projects && layout === 'board' ? (
+          <ProjectBoard projects={visible(projects, kind, 'all', query)} selectedId={selectedId} onOpen={select} run={run} />
+        ) : (
+          <div className="projects-grid">
+            {list.map((project) => (
+              <ProjectCard key={project.id} project={project} selected={project.id === selectedId} onOpen={() => select(project.id)} />
+            ))}
+          </div>
+        )}
       </div>
       {selected && <ProjectDetail key={selected.id} project={selected} run={run} onClose={() => select(null)} />}
     </div>

@@ -19,12 +19,16 @@ import { createDocumentStore } from '../../../main/documentStore';
 import { createJsonListStore } from '../../../main/jsonListStore';
 import { decryptSecret, encryptSecret } from '../../../main/secrets';
 import { logError } from '../../../main/log';
-import { CodaError, fetchBoardRows, setRowStatus } from './codaClient';
+import { CodaError, fetchBoardRows, updateRowCells } from './codaClient';
+
+const AUTO_SYNC_MS = 5 * 60_000;
 
 const projects = createJsonListStore<Project>('projects.json', normalizeProjects, IPC.projectsChanged);
 
 interface Settings {
   codaToken?: string;
+  /** Coda rows Dani deleted in VISION: the sync doesn't bring them back. */
+  ignoredRows?: string[];
   lastSync?: number;
   lastError?: string;
 }
@@ -51,7 +55,8 @@ async function syncFromCoda(): Promise<ProjectsSync> {
   const key = token();
   if (!key) return syncState();
   try {
-    const rows = await fetchBoardRows(key);
+    const ignored = new Set(settings.get().ignoredRows ?? []);
+    const rows = (await fetchBoardRows(key)).filter((row) => !ignored.has(row.rowId));
     projects.commit(mergeCodaRows(projects.load(), rows, Date.now(), randomUUID));
     saveSettings({ lastSync: Date.now(), lastError: undefined });
   } catch (error) {
@@ -118,22 +123,29 @@ export function registerProjects(): void {
     const valid = cleanChange(change);
     if (typeof id !== 'string' || !valid) return load();
     const project = load().find((item) => item.id === id);
-    const key = token();
-    // A linked post's status lives in Coda: change it there too, so the team sees it.
-    if (project?.codaRowId && key && valid.status && isProjectStatus(valid.status) && valid.status !== project.status) {
-      try {
-        await setRowStatus(key, project.codaRowId, valid.status);
-      } catch (error) {
-        logError('Could not set the status in Coda', error);
-      }
+    // A linked post's status and caption live in Coda: change them there first, so the team sees
+    // them and the next sync doesn't undo them. If Coda refuses, nothing changes here either.
+    const cells = {
+      ...(valid.status && isProjectStatus(valid.status) && valid.status !== project?.status ? { status: valid.status } : {}),
+      ...(valid.caption !== undefined && valid.caption !== project?.caption ? { caption: valid.caption } : {}),
+    };
+    if (project?.codaRowId && Object.keys(cells).length > 0) {
+      const key = token();
+      if (!key) throw new CodaError('Connect Coda first: this post lives on the Coda board.');
+      await updateRowCells(key, project.codaRowId, cells);
     }
     return commit(applyChange(load(), id, valid, Date.now()));
   });
 
   ipcMain.handle(IPC.projectsRemove, (_event, id: unknown) => {
     if (typeof id !== 'string') return load();
+    const rowId = load().find((project) => project.id === id)?.codaRowId;
+    if (rowId) saveSettings({ ignoredRows: [...new Set([...(settings.get().ignoredRows ?? []), rowId])].slice(-2000) });
     return commit(load().filter((project) => project.id !== id));
   });
 
   registerSync();
+  // Keeps statuses and new posts current without pressing Sync: shortly after start, then every 5 minutes.
+  setTimeout(() => void syncFromCoda(), 5_000);
+  setInterval(() => void syncFromCoda(), AUTO_SYNC_MS);
 }

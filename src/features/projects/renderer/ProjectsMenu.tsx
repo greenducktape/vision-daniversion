@@ -1,7 +1,7 @@
 import { ACTIVE_STATUSES, sortProjects } from '../../../shared/projects';
 import { useActiveViewStore } from '../../../renderer/core/activeView';
 import { KindIcon } from './projectLook';
-import { openProject, useProjects, useProjectsPage } from './projectsStore';
+import { displayTitle, openProject, useProjects, useProjectsPage } from './projectsStore';
 import './projects.css';
 
 const MAX_ROWS = 8;
@@ -26,7 +26,7 @@ export function ProjectsMenu() {
           onClick={() => openProject(project.id)}
         >
           <KindIcon kind={project.kind} size={13} />
-          <span className="truncate">{project.title}</span>
+          <span className="truncate">{displayTitle(project.title)}</span>
           <span className="menu-subrow-dot" aria-hidden />
         </button>
       ))}

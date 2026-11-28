@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanChange, extractLinks, guessKind, mergeCodaRows, normalizeProjects, sortProjects, type CodaRow, type Project } from '../../src/shared/projects';
+import { FRESH_EDIT_MS, cleanChange, extractLinks, guessKind, mergeCodaRows, normalizeProjects, sortProjects, type CodaRow, type Project } from '../../src/shared/projects';
 import { cellText, toCodaRow } from '../../src/features/projects/main/codaClient';
 
 const row = (change: Partial<CodaRow> = {}): CodaRow => ({
@@ -24,8 +24,16 @@ describe('mergeCodaRows', () => {
   it('updates what Coda owns and keeps what only VISION knows', () => {
     const first = mergeCodaRows([], [row()], 100, newId)[0] as Project;
     const linked: Project = { ...first, kind: 'carousel', chatSessionId: 'chat-1', notes: 'mine', metricoolLink: 'https://app.metricool.com/x' };
-    const [updated] = mergeCodaRows([linked], [row({ status: 'Korrektur', caption: 'Neu' })], 200, newId);
-    expect(updated).toMatchObject({ status: 'Korrektur', caption: 'Neu', kind: 'carousel', chatSessionId: 'chat-1', notes: 'mine', updatedAt: 200 });
+    const later = 100 + FRESH_EDIT_MS + 1;
+    const [updated] = mergeCodaRows([linked], [row({ status: 'Korrektur', caption: 'Neu' })], later, newId);
+    expect(updated).toMatchObject({ status: 'Korrektur', caption: 'Neu', kind: 'carousel', chatSessionId: 'chat-1', notes: 'mine', updatedAt: later });
+  });
+
+  it('keeps a change made in VISION a moment ago (Coda applies writes late)', () => {
+    const first = mergeCodaRows([], [row()], 100, newId)[0] as Project;
+    const edited: Project = { ...first, status: 'Freigegeben', updatedAt: 1000 };
+    const [kept] = mergeCodaRows([edited], [row({ status: 'Prüfen' })], 1000 + 5_000, newId);
+    expect(kept?.status).toBe('Freigegeben');
   });
 
   it('leaves an unchanged project alone and skips rows without a title', () => {

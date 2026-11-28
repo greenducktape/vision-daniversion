@@ -51,6 +51,8 @@ export interface CodaRow {
 }
 
 export const MAX_PROJECTS = 1000;
+/** How long a change made in VISION wins over what the Coda board still says. */
+export const FRESH_EDIT_MS = 2 * 60_000;
 const MAX_TEXT = 20_000;
 
 export function isProjectKind(value: unknown): value is ProjectKind {
@@ -153,11 +155,13 @@ export function mergeCodaRows(projects: Project[], rows: CodaRow[], now: number,
     const status = isProjectStatus(row.status) ? row.status : undefined;
     const existing = byRow.get(row.rowId);
     if (existing) {
+      // Coda applies VISION's writes a few seconds late: a change made here just now wins over the board.
+      const fresh = now - existing.updatedAt < FRESH_EDIT_MS;
       const updated: Project = {
         ...existing,
         title,
-        status: status ?? existing.status,
-        caption: row.caption || existing.caption,
+        status: fresh ? existing.status : (status ?? existing.status),
+        caption: fresh ? existing.caption : row.caption || existing.caption,
         codaLink: isWebLink(row.browserLink) ? row.browserLink : existing.codaLink,
         driveLinks: [...new Set([...links, ...existing.driveLinks])],
       };

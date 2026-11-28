@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, makeFixture, menu } from './helpers';
 
 const SHOTS = process.env['VISION_SHOTS'];
+/** Optional: a copy of real projects.json, to look at the pages with real posts. */
+const REAL = process.env['VISION_REAL_PROJECTS'];
 
 test('Projects: menu, a post with its links, the sidebar on the left', async () => {
   const { userData } = makeFixture();
@@ -27,11 +29,36 @@ test('Projects: menu, a post with its links, the sidebar on the left', async () 
   await expect(detail.getByText('Your turn: corrections')).toBeVisible();
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'projects.png') });
 
+  // Board: drag a post to another status column.
+  await detail.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('radio', { name: 'Board' }).click();
+  const approved = page.getByRole('region', { name: 'Freigegeben' });
+  await page.getByRole('region', { name: 'Prüfen' }).getByRole('button', { name: /Podium Frauenliga/ }).dragTo(approved);
+  await expect(approved.getByRole('button', { name: /Podium Frauenliga/ })).toBeVisible();
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'board.png') });
+  await page.getByRole('radio', { name: 'Cards' }).click();
+
   await nav.getByRole('tab', { name: 'Workspace' }).click();
   const menuBox = await nav.boundingBox();
   const sidebarBox = await page.getByRole('complementary', { name: 'Sidebar' }).boundingBox();
   expect(sidebarBox && menuBox && sidebarBox.x >= menuBox.x + menuBox.width - 1).toBe(true);
   expect(sidebarBox && sidebarBox.x < 400).toBe(true);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'workspace.png') });
+  await app.close();
+});
+
+test('Projects with real posts (screenshots only)', async () => {
+  test.skip(!REAL || !SHOTS, 'Set VISION_REAL_PROJECTS and VISION_SHOTS');
+  const { userData } = makeFixture();
+  writeFileSync(join(userData, 'projects.json'), readFileSync(REAL as string));
+  const { app, page } = await launch(userData);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await menu(page).getByRole('tab', { name: 'Projects' }).click();
+  await page.getByRole('radio', { name: 'Board' }).click();
+  await page.screenshot({ path: join(SHOTS as string, 'real-board.png') });
+  await page.getByRole('radio', { name: 'Cards' }).click();
+  await page.getByRole('radio', { name: 'All' }).click();
+  await page.locator('.project-card').first().click();
+  await page.screenshot({ path: join(SHOTS as string, 'real-cards.png') });
   await app.close();
 });
