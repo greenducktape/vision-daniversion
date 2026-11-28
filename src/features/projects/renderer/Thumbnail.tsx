@@ -12,7 +12,8 @@ export function useThumbnail(link: string | undefined): string | null {
     if (!link || seen.has(link)) return;
     let live = true;
     void window.vision.projects.thumbnail(link).then((value) => {
-      seen.set(link, value);
+      // Only keep found previews: a miss (offline, private file) is tried again next time the card shows.
+      if (value) seen.set(link, value);
       if (live) setUrl(value);
     });
     return () => {
@@ -20,6 +21,7 @@ export function useThumbnail(link: string | undefined): string | null {
     };
   }, [link]);
   return link ? (seen.get(link) ?? url) : null;
+
 }
 
 export function Thumbnail({ project, className }: { project: Project; className: string }) {

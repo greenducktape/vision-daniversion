@@ -15,6 +15,8 @@ const SCOPE = 'mcp:all';
 const SIGN_IN_TIMEOUT_MS = 3 * 60_000;
 
 export class SuperhumanError extends Error {}
+/** The sign-in ran out or was revoked: Dani has to sign in again (the Comments box shows the button again). */
+export class SignInNeededError extends SuperhumanError {}
 
 export interface SuperhumanLogin {
   clientId: string;
@@ -130,7 +132,7 @@ export async function signInToSuperhuman(): Promise<SuperhumanLogin> {
 /** The login with a usable access token: refreshed when it is about to run out; throws when a new sign-in is needed. */
 export async function freshLogin(login: SuperhumanLogin): Promise<SuperhumanLogin> {
   if (login.expiresAt > Date.now() + 60_000) return login;
-  if (!login.refreshToken) throw new SuperhumanError('The Coda comments sign-in ran out. Sign in again.');
+  if (!login.refreshToken) throw new SignInNeededError('The Coda comments sign-in ran out. Sign in again.');
   const reply = await post(
     `${AUTH}/token`,
     new URLSearchParams({ grant_type: 'refresh_token', refresh_token: login.refreshToken, client_id: login.clientId, client_secret: login.clientSecret, resource: MCP_URL }),

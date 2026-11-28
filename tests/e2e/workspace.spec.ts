@@ -348,9 +348,14 @@ test('the Claude view shows usage on top and reopens past chats', async () => {
     await page.keyboard.press('Meta+\\');
     const empty = page.locator('.chat-empty');
     await expect(empty.getByText('Old launch plan')).toBeVisible({ timeout: 15_000 });
-    const emptyBox = await empty.boundingBox();
-    const dockBox = await page.locator('.chat-dock').boundingBox();
-    expect(emptyBox && dockBox && Math.abs(emptyBox.x - dockBox.x) < 2 && Math.abs(emptyBox.width - dockBox.width) < 2).toBe(true);
+    // The menu slides away: compare once the layout has settled.
+    await expect
+      .poll(async () => {
+        const emptyBox = await empty.boundingBox();
+        const dockBox = await page.locator('.chat-dock').boundingBox();
+        return Boolean(emptyBox && dockBox && Math.abs(emptyBox.x - dockBox.x) < 2 && Math.abs(emptyBox.width - dockBox.width) < 2);
+      })
+      .toBe(true);
     await page.screenshot({ animations: 'disabled', path: 'test-results/chat-empty-wide.png' });
     await page.keyboard.press('Meta+\\');
     await tabs.nth(1).click();

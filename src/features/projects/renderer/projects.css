@@ -10,7 +10,8 @@
   min-width: 0;
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-4) var(--space-8) var(--space-12);
+  padding: var(--space-4) clamp(var(--space-4), 3vw, var(--space-8)) var(--space-12);
+  scrollbar-gutter: stable;
 }
 
 .menu-collapsed .projects-main {
@@ -215,6 +216,28 @@
   background: var(--color-row-hover);
 }
 
+/* The preview zooms in a touch on hover, like a photo library (transform only, so it stays smooth). */
+.project-card-thumb img {
+  transition: transform var(--duration-base) var(--ease);
+}
+
+.project-card:hover .project-card-thumb img {
+  transform: scale(1.03);
+}
+
+/* Cards and the open post fade in instead of popping. */
+.project-card,
+.proj-detail {
+  animation: proj-enter var(--duration-base) var(--ease);
+}
+
+@keyframes proj-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 .project-card:active {
   transform: scale(0.98);
 }
@@ -282,7 +305,8 @@
 /* The open post, like Notion's side peek. */
 .proj-detail {
   display: flex;
-  width: 440px;
+  /* Narrow windows keep room for the list; wide ones get a roomier panel. */
+  width: clamp(320px, 38%, 480px);
   flex-shrink: 0;
   flex-direction: column;
   gap: var(--space-3);
@@ -543,6 +567,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .project-card,
+  .proj-detail {
+    animation: none;
+  }
+
+  .project-card:hover .project-card-thumb img {
+    transform: none;
+  }
+
   .proj-spin {
     animation: none;
     opacity: 0.5;

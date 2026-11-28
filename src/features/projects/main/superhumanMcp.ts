@@ -1,4 +1,4 @@
-import { MCP_URL, SuperhumanError } from './superhumanAuth';
+import { MCP_URL, SignInNeededError, SuperhumanError } from './superhumanAuth';
 import { CODA_DOC_ID, CODA_TABLE_ID } from './codaClient';
 import { parseRowThreads, type CommentThread } from '../../../shared/comments';
 
@@ -42,7 +42,7 @@ class McpSession {
       body: JSON.stringify({ jsonrpc: '2.0', method, params, ...(notification ? {} : { id: this.nextId++ }) }),
       signal: AbortSignal.timeout(30_000),
     });
-    if (response.status === 401) throw new SuperhumanError('The Coda comments sign-in ran out. Sign in again.');
+    if (response.status === 401) throw new SignInNeededError('The Coda comments sign-in ran out. Sign in again.');
     if (!response.ok && response.status !== 202) throw new SuperhumanError(`Coda comments are unavailable right now (${response.status}).`);
     this.sessionId = response.headers.get('mcp-session-id') ?? this.sessionId;
     return notification ? {} : readReply(response);

@@ -5,7 +5,7 @@ import { isThreadUri, type CommentsState, type CommentThread } from '../../../sh
 import { createDocumentStore } from '../../../main/documentStore';
 import { decryptSecret, encryptSecret } from '../../../main/secrets';
 import { logError } from '../../../main/log';
-import { cancelSuperhumanSignIn, freshLogin, signInToSuperhuman, SuperhumanError, type SuperhumanLogin } from './superhumanAuth';
+import { cancelSuperhumanSignIn, freshLogin, SignInNeededError, signInToSuperhuman, SuperhumanError, type SuperhumanLogin } from './superhumanAuth';
 import { readThreads, replyToThread } from './superhumanMcp';
 
 /** The Superhuman login, encrypted as a whole (it holds the client secret and tokens). */
@@ -56,6 +56,11 @@ async function commentsFor(rowId: string, force: boolean): Promise<CommentsState
     cache.set(rowId, { at: Date.now(), threads });
     return { connected: true, threads, error: null };
   } catch (error) {
+    if (error instanceof SignInNeededError) {
+      cache.clear();
+      await storeLogin(null);
+      return { connected: false, threads: [], error: error.message };
+    }
     return { connected: loadLogin() !== null, threads: cached?.threads ?? [], error: problem(error) };
   }
 }
@@ -95,7 +100,8 @@ export function registerComments(): void {
       if (!key) return { connected: false, threads: [], error: 'Sign in to Coda comments first.' };
       await replyToThread(key, threadUri, text.trim());
     } catch (error) {
-      return { connected: true, threads: cache.get(rowId)?.threads ?? [], error: problem(error) };
+      if (error instanceof SignInNeededError) await storeLogin(null);
+      return { connected: !(error instanceof SignInNeededError), threads: cache.get(rowId)?.threads ?? [], error: problem(error) };
     }
     return commentsFor(rowId, true);
   });

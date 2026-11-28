@@ -14,6 +14,22 @@ const failed = new Map<string, number>();
 const RETRY_FAILED_MS = 30 * 60_000;
 const pending = new Map<string, Promise<string | null>>();
 
+/** At most a few downloads at a time: "All" asks for 100+ previews at once, Google slows down a burst. */
+const MAX_PARALLEL = 4;
+let running = 0;
+const queue: Array<() => void> = [];
+
+async function limited<T>(task: () => Promise<T>): Promise<T> {
+  if (running >= MAX_PARALLEL) await new Promise<void>((resolve) => queue.push(resolve));
+  running += 1;
+  try {
+    return await task();
+  } finally {
+    running -= 1;
+    queue.shift()?.();
+  }
+}
+
 const folder = () => join(app.getPath('userData'), 'thumbnails');
 const toDataUrl = (bytes: Buffer, type: string) => `data:${type};base64,${bytes.toString('base64')}`;
 
@@ -25,6 +41,10 @@ async function fetchThumbnail(id: string): Promise<string | null> {
     // Not saved yet.
   }
   if ((failed.get(id) ?? 0) > Date.now() - RETRY_FAILED_MS) return null;
+  return limited(() => download(id, path));
+}
+
+async function download(id: string, path: string): Promise<string | null> {
   try {
     const response = await fetch(`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${WIDTH}`, { signal: AbortSignal.timeout(20_000) });
     const type = response.headers.get('content-type') ?? '';
@@ -44,8 +64,8 @@ export function registerThumbnails(): void {
   ipcMain.handle(IPC.projectsThumbnail, (_event, link: unknown) => {
     const id = typeof link === 'string' ? driveFileId(link) : null;
     if (!id) return null;
-    const running = pending.get(id) ?? fetchThumbnail(id).finally(() => pending.delete(id));
-    pending.set(id, running);
-    return running;
+    const task = pending.get(id) ?? fetchThumbnail(id).finally(() => pending.delete(id));
+    pending.set(id, task);
+    return task;
   });
 }

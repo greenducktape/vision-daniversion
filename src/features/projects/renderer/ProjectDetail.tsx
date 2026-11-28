@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CalendarClock, Copy, MessagesSquare, Trash2, X } from 'lucide-react';
 import { PROJECT_KINDS, PROJECT_STATUSES, isProjectStatus, isWebLink, type Project, type ProjectChange } from '../../../shared/projects';
-import { CODA_BOARD_URL, METRICOOL_PLANNER_URL } from '../../../shared/webPages';
+import { CODA_BOARD_URL, METRICOOL_PLANNER_URL, isAllowedWebPage } from '../../../shared/webPages';
 import { openInWebView } from '../../../renderer/core/webNav';
 import { DriveLinks, LinkRow } from './ProjectLinks';
 import { ProjectChats } from './ProjectChats';
@@ -100,7 +100,17 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
             onChange={(event) => metricool.onChange(event.target.value)}
             onBlur={metricool.onBlur}
           />
-          <button className="pill-button" onClick={() => openInWebView('metricool', project.metricoolLink ?? METRICOOL_PLANNER_URL)}>Planner</button>
+          <button
+            className="pill-button"
+            onClick={() => {
+              const link = project.metricoolLink ?? METRICOOL_PLANNER_URL;
+              // The Metricool view only opens Metricool (and Coda) pages; another site's link opens in the browser.
+              if (isAllowedWebPage(link)) openInWebView('metricool', link);
+              else window.open(link, '_blank');
+            }}
+          >
+            {project.metricoolLink ? 'Open post' : 'Planner'}
+          </button>
         </LinkRow>
       </div>
 

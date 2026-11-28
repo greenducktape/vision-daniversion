@@ -33,12 +33,29 @@ function guardGuest(contents: WebContents): void {
   });
 }
 
+/**
+ * What the web apps may ask for. Electron allows every permission unless told otherwise, so without
+ * this Coda, Metricool or any page they open could use the camera, microphone or location silently.
+ * Copying to the clipboard (Copy link, Copy text) and full screen (videos) are all they need.
+ */
+const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen']);
+
+function guardPermissions(): void {
+  const web = session.fromPartition(WEB_PARTITION);
+  web.setPermissionRequestHandler((_contents, permission, callback) => callback(ALLOWED_PERMISSIONS.has(permission)));
+  web.setPermissionCheckHandler((_contents, permission) => ALLOWED_PERMISSIONS.has(permission));
+  // No USB, serial, HID or Bluetooth devices for web pages.
+  web.setDevicePermissionHandler(() => false);
+}
+
 export function registerWebViews(): void {
   app.whenReady().then(() => {
     session.fromPartition(WEB_PARTITION).setUserAgent(chromeUserAgent());
+    guardPermissions();
   }).catch(() => undefined);
   app.on('web-contents-created', (_event, contents) => {
-    if (contents.getType() === 'webview') guardGuest(contents);
-    else guardWebview(contents);
+    // The web pages and the sign-in popups they open (same session) all follow the same rules for new windows.
+    if (contents.getType() === 'webview' || contents.session === session.fromPartition(WEB_PARTITION)) guardGuest(contents);
+    if (contents.getType() !== 'webview') guardWebview(contents);
   });
 }
