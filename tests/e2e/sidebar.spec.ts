@@ -8,48 +8,48 @@ const onScreen = (panel: Locator) =>
     return box.right > 0 && box.left < window.innerWidth && getComputedStyle(element).opacity === '1';
   });
 
-test('the menu sits left and the open feature on the right; each hides with its button and peeks out on hover', async () => {
+test('the menu and the open feature both sit left; each hides with its button and peeks out on hover', async () => {
   const { userData } = makeFixture();
   let { app, page } = await launch(userData);
   try {
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
     const left = page.locator('.dock-corner .dv-tabs-and-actions-container');
-    const right = page.locator('.dock-corner-right .dv-tabs-and-actions-container');
     await expect(page.locator('.dv-tabs-and-actions-container').first()).toHaveCSS('height', '36px');
     const names = await menu(page).getByRole('tab').allTextContents();
-    expect(names.slice(0, 5)).toEqual(['Workspace', 'Dashboard', 'To-do', 'Boards', 'Database']);
+    expect(names.slice(0, 5)).toEqual(['Projects', 'Coda Board', 'Metricool', 'Workspace', 'To-do']);
     expect(names.at(-1)).toBe('Settings');
     expect(names).not.toContain('Claude');
     await expect(sidebar.getByRole('button', { name: 'Open Folder' })).toBeVisible();
     const menuBox = await menu(page).boundingBox();
     const sidebarBox = await sidebar.boundingBox();
     expect(menuBox!.x).toBe(0);
-    expect(sidebarBox!.x).toBeGreaterThan(menuBox!.x + menuBox!.width);
+    // Dani, 2026-11-28: the files panel sits right next to the menu, on the left.
+    expect(sidebarBox!.x).toBeCloseTo(menuBox!.x + menuBox!.width, 0);
     await expect(sidebar.getByRole('treeitem', { name: /hello\.md/ })).toBeVisible();
     await page.screenshot({ animations: 'disabled', path: 'test-results/layout-open.png' });
 
-    // Menu: button and ⌘\.
+    // Menu: button and ⌘\. With the sidebar still open, the page doesn't touch the left edge, so no inset.
     await page.getByRole('button', { name: 'Hide menu' }).click();
     await expect.poll(() => onScreen(menu(page))).toBe(false);
-    await expect(left).toHaveCSS('padding-left', '112px');
+    await expect(left).toHaveCSS('padding-left', '0px');
     await page.keyboard.press('Meta+Backslash');
     await expect.poll(() => onScreen(menu(page))).toBe(true);
-    await expect(left).toHaveCSS('padding-left', '0px');
 
-    // Sidebar: button; then hovering the right edge slides it out over the page, leaving slides it back.
+    // Sidebar: button; then hovering the menu's right edge slides it out over the page, leaving slides it back.
     await page.getByRole('button', { name: 'Hide sidebar' }).click();
     await expect.poll(() => onScreen(sidebar)).toBe(false);
-    await expect(right).toHaveCSS('padding-right', '44px');
     const viewport = page.viewportSize() ?? (await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight })));
-    await page.mouse.move(viewport.width - 3, viewport.height / 2);
+    const menuWidth = (await menu(page).boundingBox())!.width;
+    await page.mouse.move(menuWidth + 3, viewport.height / 2);
     await expect.poll(() => onScreen(sidebar)).toBe(true);
     await expect(sidebar.getByRole('treeitem', { name: /hello\.md/ })).toBeVisible();
     await page.screenshot({ animations: 'disabled', path: 'test-results/layout-sidebar-peek.png' });
     await page.mouse.move(viewport.width / 2, viewport.height / 2);
     await expect.poll(() => onScreen(sidebar)).toBe(false);
 
-    // Same for the menu on the left edge; picking a feature from the peek works.
+    // Both hidden: the page's top-left strip leaves room for the lights and both buttons.
     await page.getByRole('button', { name: 'Hide menu' }).click();
+    await expect(left).toHaveCSS('padding-left', '144px');
     await page.mouse.move(3, viewport.height / 2);
     await expect.poll(() => onScreen(menu(page))).toBe(true);
     await page.screenshot({ animations: 'disabled', path: 'test-results/layout-menu-peek.png' });
@@ -76,14 +76,14 @@ test('the panel buttons come after every draggable area on every page, so the wi
         const draggable = [...document.querySelectorAll('*')].filter((element) => getComputedStyle(element).getPropertyValue('-webkit-app-region') === 'drag');
         return buttons.length === 2 && draggable.every((area) => buttons.every((button) => area.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING));
       });
-    for (const name of ['Workspace', 'To-do', 'Boards', 'Database', 'Calendar', 'Inbox', 'Settings']) {
+    for (const name of ['Projects', 'Coda Board', 'Metricool', 'Workspace', 'To-do', 'Boards', 'Database', 'Calendar', 'Settings']) {
       await menu(page).getByRole('tab', { name }).click();
       expect(await buttonsLast(), name).toBe(true);
     }
     await page.getByRole('button', { name: 'Hide menu' }).click();
     expect(await buttonsLast()).toBe(true);
     await page.getByRole('button', { name: 'Show menu' }).click();
-    await expect(menu(page).getByRole('tab', { name: 'Inbox' })).toBeVisible();
+    await expect(menu(page).getByRole('tab', { name: 'Projects' })).toBeVisible();
   } finally {
     await app.close();
   }
@@ -93,7 +93,7 @@ test("Claude's message box still has room to type after VISION starts on a menu 
   const { userData } = makeFixture();
   let { app, page } = await launch(userData);
   try {
-    await menu(page).getByRole('tab', { name: 'Inbox' }).click();
+    await menu(page).getByRole('tab', { name: 'To-do' }).click();
     await app.close();
     ({ app, page } = await launch(userData));
     await menu(page).getByRole('tab', { name: 'Workspace' }).click();

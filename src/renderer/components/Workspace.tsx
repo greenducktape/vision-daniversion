@@ -73,16 +73,20 @@ export function Workspace({ layout }: { layout: FolderLayout | null }) {
   const sidebarCollapsed = useWorkspace((state) => state.sidebarCollapsed);
   const menuCollapsed = useWorkspace((state) => state.menuCollapsed);
   // Hidden panels leave room in the top row for the traffic lights and the buttons that bring them back.
-  const mainClass = `min-w-0 flex-1 ${menuCollapsed ? 'menu-collapsed' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`;
   const views = allSidebarViews();
   const [activeView] = useActiveView(views);
   const takeoverView = views.find((view) => view.id === activeView);
+  // Both panels sit on the left now: the page touches the window's left edge (and needs room for the
+  // traffic lights and the two panel buttons) only when the menu and the sidebar are both out of the way.
+  const sidebarAway = sidebarCollapsed || !takeoverView?.component;
+  const mainClass = `min-w-0 flex-1 ${menuCollapsed && sidebarAway ? 'menu-collapsed' : ''}`;
   const Takeover = takeoverView?.main;
   const openedKeepAlive = useOpenedKeepAlive(activeView, Boolean(takeoverView?.keepAlive));
 
   return (
     <div className="app-shell relative flex h-full">
       <FeatureMenu />
+      <Sidebar />
       {/* The panes stay mounted while a view takes over, so Claude chats and terminals keep running. */}
       <main className={mainClass} hidden={Boolean(Takeover)}>
         <Dock savedLayout={layout?.dock ?? null} onLayoutChange={onLayoutChange} />
@@ -106,7 +110,6 @@ export function Workspace({ layout }: { layout: FolderLayout | null }) {
           </main>
         );
       })}
-      <Sidebar />
       <CommandPalette />
     </div>
   );

@@ -2,10 +2,11 @@ import type { SidebarView } from '../core/feature';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useActiveViewStore } from '../core/activeView';
 
-/** Which sidebar view shows, remembered across launches. Falls back to the first view. */
+/** Which sidebar view shows, remembered across launches. Falls back to the panes view (Workspace). */
 export function useActiveView(views: SidebarView[]): [string, (id: string) => void] {
   const { stored, select } = useActiveViewStore();
-  const active = views.some((view) => view.id === stored) ? stored : views[0]?.id;
+  // Nothing picked yet: start on the panes (Workspace), even though Projects comes first in the menu.
+  const active = views.some((view) => view.id === stored) ? stored : (views.find((view) => !view.main)?.id ?? views[0]?.id);
   return [active ?? '', select];
 }
 

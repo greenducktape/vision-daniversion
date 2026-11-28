@@ -27,7 +27,7 @@ function ProjectCard({ project, selected, onOpen }: { project: Project; selected
   return (
     <button className="project-card" data-selected={selected} data-status={project.status} onClick={onOpen}>
       <span className="project-card-top">
-        <span className="project-kind">
+        <span className="proj-kind">
           <KindIcon kind={project.kind} size={14} /> {KIND_LABELS[project.kind]}
         </span>
         <StatusTag status={project.status} />

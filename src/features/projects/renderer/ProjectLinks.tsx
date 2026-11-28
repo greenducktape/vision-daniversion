@@ -30,7 +30,7 @@ export function DriveLinks({ project, change }: { project: Project; change: (nex
     setPasting('');
   };
   return (
-    <LinkRow icon={<HardDrive size={15} strokeWidth={1.5} />} label="Drive files">
+    <LinkRow icon={<HardDrive size={15} strokeWidth={1.5} />} label="Drive">
       <div className="proj-drive-list">
         {project.driveLinks.map((link) => (
           <span key={link} className="proj-chip">

@@ -22,7 +22,7 @@ describe('mergeCodaRows', () => {
   });
 
   it('updates what Coda owns and keeps what only VISION knows', () => {
-    const [first] = mergeCodaRows([], [row()], 100, newId);
+    const first = mergeCodaRows([], [row()], 100, newId)[0] as Project;
     const linked: Project = { ...first, kind: 'carousel', chatSessionId: 'chat-1', notes: 'mine', metricoolLink: 'https://app.metricool.com/x' };
     const [updated] = mergeCodaRows([linked], [row({ status: 'Korrektur', caption: 'Neu' })], 200, newId);
     expect(updated).toMatchObject({ status: 'Korrektur', caption: 'Neu', kind: 'carousel', chatSessionId: 'chat-1', notes: 'mine', updatedAt: 200 });
@@ -32,12 +32,12 @@ describe('mergeCodaRows', () => {
     const first = mergeCodaRows([], [row()], 100, newId);
     const again = mergeCodaRows(first, [row(), row({ rowId: 'i-2', title: '  ' })], 300, newId);
     expect(again).toHaveLength(1);
-    expect(again[0].updatedAt).toBe(100);
+    expect(again[0]?.updatedAt).toBe(100);
   });
 
   it('keeps an unknown status as it was', () => {
     const first = mergeCodaRows([], [row()], 100, newId);
-    expect(mergeCodaRows(first, [row({ status: 'Something' })], 200, newId)[0].status).toBe('Prüfen');
+    expect(mergeCodaRows(first, [row({ status: 'Something' })], 200, newId)[0]?.status).toBe('Prüfen');
   });
 });
 

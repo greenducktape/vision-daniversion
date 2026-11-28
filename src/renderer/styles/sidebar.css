@@ -20,6 +20,16 @@
   box-shadow: inset 1px 0 0 var(--color-border);
 }
 
+/* The sidebar, now on the left next to the menu (Dani, 2026-11-28). */
+.side-panel[data-side='inner'] {
+  box-shadow: inset -1px 0 0 var(--color-border);
+}
+
+/* With the menu hidden the sidebar is the leftmost panel: its top row leaves room for the lights and both buttons. */
+.side-panel[data-side='inner'][data-menu-collapsed='true'][data-collapsed='false'] .side-panel-top {
+  padding-left: var(--title-bar-inset);
+}
+
 /* Hidden: it floats off-screen and slides back over the page while hovered, like Notion's sidebar. */
 .side-panel[data-collapsed='true'] {
   position: absolute;
@@ -42,6 +52,20 @@
 .side-panel[data-collapsed='true'][data-side='left'] {
   left: var(--space-2);
   transform: translateX(calc(-100% - var(--space-4)));
+}
+
+.side-panel[data-collapsed='true'][data-side='inner'] {
+  left: calc(var(--menu-width) + var(--space-2));
+  transform: translateX(calc(-100% - var(--menu-width) - var(--space-4)));
+}
+
+.side-panel[data-collapsed='true'][data-side='inner'][data-menu-collapsed='true'] {
+  left: var(--space-2);
+  transform: translateX(calc(-100% - var(--space-4)));
+}
+
+.side-panel[data-collapsed='true'][data-side='inner'] .side-panel-top {
+  height: var(--space-2);
 }
 
 .side-panel[data-collapsed='true'][data-side='right'] {
@@ -72,6 +96,10 @@
   left: 0;
 }
 
+.edge-zone[data-side='inner'] {
+  left: var(--menu-width);
+}
+
 .edge-zone[data-side='right'] {
   right: 0;
 }
@@ -95,6 +123,11 @@
 /* Right of the traffic lights, which end at 68px. */
 .panel-toggle[data-side='left'] {
   left: 76px;
+}
+
+/* The sidebar's button sits right beside the menu's, under the lights, and never moves either. */
+.panel-toggle[data-side='inner'] {
+  left: 108px;
 }
 
 .panel-toggle[data-side='right'] {

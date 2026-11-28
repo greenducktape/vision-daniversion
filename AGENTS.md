@@ -1,5 +1,22 @@
 # VISION: project rules
 
+> **Dani's version (vision-daniversion, 2026-11-28).** Forked from Dan's VISION for Dani's social media work for BWTV. Where this file speaks of "Dan", read "Dani" for anything added after 2026-11-28. Remote: `origin` = github.com/greenducktape/vision-daniversion (work on `main`), `upstream` = the original. The rule below about Dan's CLAUDE.md path doesn't apply on this Mac.
+
+## Dani's layout (2026-11-28)
+- Menu order: Projects (with the posts in progress under it), Coda Board, Metricool, Workspace (with Google Drive and recent folders under it), To-do, Boards, Database, Calendar, Settings. Dashboard, Content, Agents and Inbox are off the menu (`src/features/registry.ts`); their code stays so they can come back.
+- The sidebar (files, Claude, calendar tabs) sits on the LEFT next to the menu (`data-side="inner"`), resized from its right edge. Its button sits beside the menu's at 108px. The page needs the 144px top-left inset only when both panels are away (`.menu-collapsed` on `main`, computed in `Workspace.tsx`).
+- Fresh start opens on Workspace (the panes view), even though Projects is first in the menu.
+- `SidebarView.menuSection` puts a feature's own rows under its menu row; `keepAlive` keeps a full-page view mounted after it was first opened (web pages).
+
+## Projects (`src/features/projects/`, Dani 2026-11-28)
+- One project = one post (carousel, post, video) from first draft to published: Coda row (status, caption, comments), Drive links, its own Claude chat, Metricool link, planned day, notes. Saved in `userData/projects.json`; pure logic in `src/shared/projects.ts` (unit tested in `tests/unit/projects.test.ts`).
+- Coda sync: Coda REST API (`codaClient.ts`) with Dani's API token (encrypted in `projects-settings.json`). Board = doc `adITb5Jd06`, table `grid-Wp6zkn2zbe` ("Posts Prüfen"); column ids from the bwtv-post-manager skill. Sync brings in new rows and updates title, status, caption, Drive link, row link; kind, chat, Metricool link and notes are VISION's own. Changing a linked project's status writes it to Coda. Comments are not in Coda's API: "Open row & comments" opens the row in the Coda view.
+- "Start chat with brief" opens a Claude tab with the project's brief typed in (`params.prefill`, `core/claudeChat.ts`); the chat's session id is saved on the project so "Continue chat" resumes it.
+
+## Coda and Metricool views (`src/features/web/`)
+- `<webview>` pages in the saved session `persist:web` (sign-ins kept). `webviewTag` is on; `will-attach-webview` strips preloads, forces sandbox and only allows the partition and the hosts in `src/shared/webPages.ts`. Sign-in popups (Google, Microsoft, Apple) open as small windows in the same session; other new windows go to the browser. The user agent drops "Electron" so Google's sign-in accepts it.
+- `core/webNav.ts` (`openInWebView`) lets other features show a link in one of these views.
+
 ## Read before writing any code
 1. `/Users/danromanciuc/Documents/BUSINESS OS/💻 CODING/CLAUDE.md` and what it points to. These rules win over anything else in this repo.
 2. `IMPLEMENTATION_PLAN.md` and `reference/clonk.png`.

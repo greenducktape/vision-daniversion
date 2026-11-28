@@ -42,7 +42,7 @@ export const theme = {
     /** Sidebar top row and tab strip share this height, so they line up. */
     titleBarHeight: '36px',
     /** Top-left room for the traffic lights and the sidebar button; the strip starts after it when the sidebar is hidden. */
-    titleBarInset: '112px',
+    titleBarInset: '144px',
     /** Top-right room for the sidebar button when the sidebar is hidden. */
     titleBarInsetRight: '44px',
     tabWidth: '240px',

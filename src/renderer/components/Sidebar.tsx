@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useState, type PointerEvent } from 'react';
-import { FolderOpen, PanelRight } from 'lucide-react';
+import { FolderOpen, PanelLeft } from 'lucide-react';
 import { ClaudeLogo } from './ClaudeLogo';
 import { runCommand } from '../core/commands';
 import { allSidebarViews } from '../core/featureIndex';
@@ -23,7 +23,7 @@ function previewWidth(raw: number): number {
   return raw;
 }
 
-/** Drag its left edge to resize, 1:1 with the pointer; past the limits it stretches, then springs back. */
+/** Drag its right edge to resize, 1:1 with the pointer; past the limits it stretches, then springs back. */
 function ResizeHandle({ onPreview }: { onPreview: (width: number | null) => void }) {
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -33,7 +33,7 @@ function ResizeHandle({ onPreview }: { onPreview: (width: number | null) => void
     target.setPointerCapture(event.pointerId);
     let raw = startWidth;
     const onMove = (move: globalThis.PointerEvent) => {
-      raw = startWidth - (move.clientX - startX);
+      raw = startWidth + (move.clientX - startX);
       onPreview(previewWidth(raw));
     };
     const onUp = () => {
@@ -52,8 +52,8 @@ function ResizeHandle({ onPreview }: { onPreview: (width: number | null) => void
       role="separator"
       aria-orientation="vertical"
       aria-label="Resize sidebar"
-      className="absolute top-0 left-0 z-10 h-full w-3 cursor-col-resize"
-      style={{ transform: 'translateX(-50%)' }}
+      className="absolute top-0 right-0 z-10 h-full w-1.5 cursor-col-resize"
+      style={{ transform: 'translateX(50%)' }}
       onPointerDown={onPointerDown}
     />
   );
@@ -79,11 +79,16 @@ function BottomBar() {
   );
 }
 
-/** The open feature's panel (files, to-dos, calendar…), flush right. Hidden with its button or ⌘⇧\; then hovering the right edge slides it out. */
+/**
+ * The open feature's panel (files, Claude chats…), on the left next to the menu (Dani, 2026-11-28:
+ * "id like to have my folders and projects on the left"). Hidden with its button (beside the menu's) or ⌘⇧\;
+ * then hovering the menu's right edge slides it out.
+ */
 export function Sidebar() {
   const folder = useWorkspace((state) => state.folder);
   const storedWidth = useWorkspace((state) => state.sidebarWidth);
   const collapsed = useWorkspace((state) => state.sidebarCollapsed);
+  const menuCollapsed = useWorkspace((state) => state.menuCollapsed);
   const [preview, setPreview] = useState<number | null>(null);
   const views = allSidebarViews();
   const [activeView] = useActiveView(views);
@@ -96,10 +101,11 @@ export function Sidebar() {
 
   return (
     <>
-      {collapsed && hasPanel && <div className="edge-zone" data-side="right" aria-hidden onPointerEnter={peek.show} onPointerLeave={peek.hideSoon} />}
+      {collapsed && hasPanel && !menuCollapsed && <div className="edge-zone" data-side="inner" aria-hidden onPointerEnter={peek.show} onPointerLeave={peek.hideSoon} />}
       <aside
         className="sidebar side-panel"
-        data-side="right"
+        data-side="inner"
+        data-menu-collapsed={menuCollapsed}
         data-collapsed={collapsed}
         data-peeking={peek.peeking}
         aria-label="Sidebar"
@@ -109,7 +115,7 @@ export function Sidebar() {
         onPointerEnter={peek.show}
         onPointerLeave={peek.hideSoon}
       >
-        <div className="side-panel-top drag-region flex h-(--title-bar-height) shrink-0 items-center gap-2 pr-11 pl-3">
+        <div className="side-panel-top drag-region flex h-(--title-bar-height) shrink-0 items-center gap-2 pr-3 pl-3">
           {Header ? <Header /> : <span className="title truncate" title={folder}>{baseName(folder)}</span>}
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -123,7 +129,7 @@ export function Sidebar() {
         <button
           hidden={!hasPanel}
           className="icon-button panel-toggle no-drag"
-          data-side="right"
+          data-side="inner"
           title={`${label} (⌘⇧\\)`}
           aria-label={label}
           aria-expanded={!collapsed}
@@ -134,7 +140,7 @@ export function Sidebar() {
           onPointerEnter={peek.show}
           onPointerLeave={peek.hideSoon}
         >
-          <PanelRight size={16} strokeWidth={1.5} color="var(--color-text-muted)" />
+          <PanelLeft size={16} strokeWidth={1.5} color="var(--color-text-muted)" />
         </button>,
         document.body,
       )}

@@ -27,7 +27,7 @@ function Chat({ project, change }: { project: Project; change: (next: ProjectCha
       onSessionId: (chatSessionId) => change({ chatSessionId }),
     });
   return (
-    <LinkRow icon={<ClaudeLogo size={15} />} label="Claude chat">
+    <LinkRow icon={<ClaudeLogo size={15} />} label="Claude">
       <button className="pill-button" onClick={open}>{project.chatSessionId ? 'Continue chat' : 'Start chat with brief'}</button>
       {project.chatSessionId && (
         <button className="icon-button" title="Forget this chat (start a new one next time)" aria-label="Forget chat" onClick={() => change({ chatSessionId: '' })}>
@@ -85,7 +85,7 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
       </div>
 
       <div className="proj-links">
-        <LinkRow icon={<MessagesSquare size={15} strokeWidth={1.5} />} label="Coda & comments">
+        <LinkRow icon={<MessagesSquare size={15} strokeWidth={1.5} />} label="Coda">
           <button className="pill-button" onClick={() => openInWebView('coda', project.codaLink ?? CODA_BOARD_URL)}>
             {project.codaLink ? 'Open row & comments' : 'Open board'}
           </button>
