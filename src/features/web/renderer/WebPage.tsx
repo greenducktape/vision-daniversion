@@ -22,6 +22,47 @@ interface Props {
   home: string;
 }
 
+/** "coda.io/x" → "https://coda.io/x"; only web links are opened. */
+export function toWebUrl(typed: string): string | null {
+  const text = typed.trim();
+  if (!text) return null;
+  try {
+    const url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The page's address, editable like a browser's: paste a sign-in link from an email (Coda's
+ * email login, Dani 2026-11-28, after Google refused its sign-in inside VISION) and press Enter.
+ */
+function AddressBar({ url, onGo }: { url: string; onGo: (url: string) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      className="web-url no-drag"
+      aria-label="Address"
+      spellCheck={false}
+      value={typed ?? url.replace(/^https:\/\//, '')}
+      onFocus={(event) => {
+        setTyped(url);
+        requestAnimationFrame(() => event.target.select());
+      }}
+      onBlur={() => setTyped(null)}
+      onChange={(event) => setTyped(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') event.currentTarget.blur();
+        if (event.key !== 'Enter') return;
+        const next = toWebUrl(event.currentTarget.value);
+        if (next) onGo(next);
+        event.currentTarget.blur();
+      }}
+    />
+  );
+}
+
 /**
  * A web app (Coda, Metricool) inside VISION, signed in once and kept signed in (`persist:web`).
  * Stays mounted while other views show (`keepAlive`), so it is where it was left.
@@ -75,7 +116,7 @@ export function WebPage({ viewId, title, home }: Props) {
             <Home size={14} strokeWidth={1.5} />
           </button>
         </div>
-        <span className="web-url caption truncate" title={url}>{url.replace(/^https:\/\//, '')}</span>
+        <AddressBar url={url} onGo={(next) => ref.current && void ref.current.loadURL(next).catch(() => undefined)} />
         <button className="icon-button no-drag" title="Open in browser" aria-label="Open in browser" onClick={() => window.open(url, '_blank')}>
           <ExternalLink size={14} strokeWidth={1.5} />
         </button>
