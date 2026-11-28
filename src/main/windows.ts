@@ -11,6 +11,8 @@ export interface WindowContext {
   folder: string | null;
   dirtyFiles: string[];
   closeConfirmed: boolean;
+  /** True from switching to another folder until the page has reloaded: the old page's late layout saves would land on the new folder. */
+  switching: boolean;
 }
 
 type WindowClosedListener = (context: WindowContext) => void;
@@ -132,11 +134,14 @@ export function createWindow(folder: string | null, bounds: WindowBounds | null 
     },
   });
   const webContentsId = window.webContents.id;
-  const context: WindowContext = { window, webContents: window.webContents, folder, dirtyFiles: [], closeConfirmed: false };
+  const context: WindowContext = { window, webContents: window.webContents, folder, dirtyFiles: [], closeConfirmed: false, switching: false };
   contexts.set(webContentsId, context);
   lockDownNavigation(window);
   watchWindowEvents(context, webContentsId);
-  window.webContents.on('did-finish-load', () => window.webContents.setZoomLevel(getAppState().zoomLevel));
+  window.webContents.on('did-finish-load', () => {
+    context.switching = false;
+    window.webContents.setZoomLevel(getAppState().zoomLevel);
+  });
   if (!HEADLESS) window.once('ready-to-show', () => window.show());
   loadRenderer(window);
   saveSession();
@@ -144,10 +149,12 @@ export function createWindow(folder: string | null, bounds: WindowBounds | null 
 }
 
 /**
- * Opens a folder: focuses the window that already has it, reuses `fromWindow` when it has
- * no folder yet (the Welcome screen), otherwise opens a new window.
+ * Opens a folder: focuses the window that already has it, reuses `fromWindow` when it has no
+ * folder yet (the Welcome screen) or when `replace` is asked and it has no unsaved files (a click
+ * on an app or folder in the menu: Dani, 2026-11-28, a new window each time felt like a broken
+ * link), otherwise opens a new window.
  */
-export function openFolderInWindow(folder: string, fromWindow?: BrowserWindow): void {
+export function openFolderInWindow(folder: string, fromWindow?: BrowserWindow, options: { replace?: boolean } = {}): void {
   updateAppState((state) => ({ ...state, recentFolders: withRecentFolder(state.recentFolders, folder) }));
   const existing = allWindowContexts().find((context) => context.folder === folder);
   if (existing) {
@@ -155,8 +162,12 @@ export function openFolderInWindow(folder: string, fromWindow?: BrowserWindow): 
     return;
   }
   const reusable = fromWindow ? windowContextFor(fromWindow.webContents) : undefined;
-  if (reusable && reusable.folder === null) {
+  if (reusable && (reusable.folder === null || (options.replace && reusable.dirtyFiles.length === 0))) {
+    // The old folder's chats, terminals and file watchers end, as if its window closed.
+    if (reusable.folder !== null) for (const listener of closedListeners) listener(reusable);
     reusable.folder = folder;
+    reusable.dirtyFiles = [];
+    reusable.switching = true;
     saveSession();
     reusable.window.webContents.reload();
     return;

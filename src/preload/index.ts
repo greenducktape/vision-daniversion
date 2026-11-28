@@ -11,7 +11,7 @@ const api: VisionApi = {
   app: {
     getBootState: () => ipcRenderer.invoke(IPC.bootState),
     openFolderDialog: () => ipcRenderer.invoke(IPC.openFolderDialog),
-    openFolder: (path) => ipcRenderer.invoke(IPC.openFolder, path),
+    openFolder: (path, options) => ipcRenderer.invoke(IPC.openFolder, path, options),
     removeRecent: (path) => ipcRenderer.invoke(IPC.removeRecent, path),
     saveLayout: (layout) => ipcRenderer.send(IPC.saveLayout, layout),
     setDirtyFiles: (paths) => ipcRenderer.send(IPC.setDirtyFiles, paths),

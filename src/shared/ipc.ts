@@ -97,7 +97,8 @@ export interface VisionApi {
   app: {
     getBootState(): Promise<BootState>;
     openFolderDialog(): Promise<void>;
-    openFolder(path: string): Promise<Result<void>>;
+    /** `here`: switch this window to the folder (unless it has unsaved files) instead of opening another window. */
+    openFolder(path: string, options?: { here?: boolean }): Promise<Result<void>>;
     removeRecent(path: string): Promise<string[]>;
     saveLayout(layout: FolderLayout): void;
     setDirtyFiles(paths: string[]): void;

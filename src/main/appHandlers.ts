@@ -44,9 +44,10 @@ export function registerAppHandlers(): void {
 
   ipcMain.handle(IPC.openFolderDialog, () => showOpenFolderDialog());
 
-  ipcMain.handle(IPC.openFolder, (event, path: unknown): Result<void> => {
-    if (typeof path !== 'string' || !isDirectory(path)) return { ok: false, error: 'That is not a folder.' };
-    openFolderInWindow(path, BrowserWindow.fromWebContents(event.sender) ?? undefined);
+  ipcMain.handle(IPC.openFolder, (event, path: unknown, options: unknown): Result<void> => {
+    if (typeof path !== 'string' || !isDirectory(path)) return { ok: false, error: `VISION can't open ${typeof path === 'string' ? path : 'that'}: it isn't a folder it can reach.` };
+    const replace = typeof options === 'object' && options !== null && (options as { here?: unknown }).here === true;
+    openFolderInWindow(path, BrowserWindow.fromWebContents(event.sender) ?? undefined, { replace });
     buildAppMenu();
     return { ok: true, value: undefined };
   });
@@ -58,8 +59,9 @@ export function registerAppHandlers(): void {
   });
 
   ipcMain.on(IPC.saveLayout, (event, layout: unknown) => {
-    const folder = windowContextFor(event.sender)?.folder;
-    if (!folder) return;
+    const context = windowContextFor(event.sender);
+    const folder = context?.folder;
+    if (!folder || context.switching) return;
     const parsed: FolderLayout | undefined = normalizeAppState({ layouts: { [folder]: layout } }).layouts[folder];
     if (parsed) updateAppState((state) => ({ ...state, layouts: { ...state.layouts, [folder]: parsed } }));
   });

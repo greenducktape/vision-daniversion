@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FolderLayout } from '../../shared/ipc';
 import { Dock } from '../core/Dock';
 import { useWorkspace } from '../core/workspaceStore';
+import { SAVE_LAYOUT_NOW } from '../core/openFolder';
 import { FeatureMenu } from './FeatureMenu';
 import { Sidebar } from './Sidebar';
 import { useActiveView } from './SidebarViews';
@@ -30,12 +31,13 @@ function useLayoutSaver(initialDock: unknown) {
   const dockRef = useRef<unknown>(initialDock);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const save = () => {
+    const { sidebarWidth, sidebarCollapsed, menuCollapsed, showHidden } = useWorkspace.getState();
+    window.vision.app.saveLayout({ dock: dockRef.current, sidebarWidth, sidebarCollapsed, menuCollapsed, showHidden });
+  };
   const scheduleSave = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      const { sidebarWidth, sidebarCollapsed, menuCollapsed, showHidden } = useWorkspace.getState();
-      window.vision.app.saveLayout({ dock: dockRef.current, sidebarWidth, sidebarCollapsed, menuCollapsed, showHidden });
-    }, SAVE_LAYOUT_DELAY_MS);
+    timerRef.current = setTimeout(save, SAVE_LAYOUT_DELAY_MS);
   };
 
   useEffect(() => {
@@ -47,8 +49,16 @@ function useLayoutSaver(initialDock: unknown) {
         state.showHidden !== previous.showHidden;
       if (changed) scheduleSave();
     });
+    // Before this window switches to another folder (openFolderFromMenu).
+    const saveNow = () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+      save();
+    };
+    window.addEventListener(SAVE_LAYOUT_NOW, saveNow);
     return () => {
       unsubscribe();
+      window.removeEventListener(SAVE_LAYOUT_NOW, saveNow);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);

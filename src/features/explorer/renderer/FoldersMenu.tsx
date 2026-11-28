@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Cloud, Folder } from 'lucide-react';
 import { baseName, useWorkspace } from '../../../renderer/core/workspaceStore';
+import { openFolderFromMenu } from '../../../renderer/core/openFolder';
 
 const MAX_RECENT = 6;
 
@@ -30,7 +31,7 @@ export function FoldersMenu() {
           className="menu-subrow"
           data-selected={path === folder}
           title={path}
-          onClick={() => void window.vision.app.openFolder(path)}
+          onClick={() => openFolderFromMenu(path)}
         >
           {isDrive ? <Cloud size={13} strokeWidth={1.5} /> : <Folder size={13} strokeWidth={1.5} />}
           <span className="truncate">{isDrive ? `Drive · ${baseName(path)}` : baseName(path)}</span>

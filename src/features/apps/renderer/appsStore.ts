@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { AppsState } from '../../../shared/apps';
+import { openFolderFromMenu } from '../../../renderer/core/openFolder';
 
 /** Shared by the page and the menu: one GitHub request for both. */
 export const useAppsState = create<{ state: AppsState | null; busy: string | null; set: (state: AppsState) => void; setBusy: (busy: string | null) => void }>((set) => ({
@@ -43,7 +44,7 @@ export async function cloneApp(name: string): Promise<void> {
   }
 }
 
-/** Opens the app's folder in VISION: files on the left, Claude beside them (a window per folder). */
+/** Opens the app's folder in VISION, in this window: files on the left, Claude beside them. */
 export function openApp(path: string): void {
-  void window.vision.app.openFolder(path);
+  openFolderFromMenu(path);
 }

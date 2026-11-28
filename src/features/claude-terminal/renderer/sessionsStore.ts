@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { focusPanel, getDockApi, openOwnGroupPanel } from '../../../renderer/core/dockActions';
+import { registerBusyCheck } from '../../../renderer/core/openFolder';
 
 export const CLAUDE_TAB = 'claude-terminal';
 export const DEFAULT_TITLE = 'Claude';
@@ -51,6 +52,9 @@ export const useClaudeSessions = create<SessionsState>((set) => ({
     }),
   setLastActive: (id) => set({ lastActiveId: id }),
 }));
+
+// Switching the window to another folder ends its chats: not while one is answering or asking you something.
+registerBusyCheck(() => Object.values(useClaudeSessions.getState().sessions).some((session) => session.busy || session.waiting));
 
 /**
  * Claude Code names the terminal after the conversation (e.g. "✳ Workspace app plan").
