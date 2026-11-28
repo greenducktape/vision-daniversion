@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { IPC } from '../../../shared/ipc';
 import {
+  addChat,
   applyChange,
   cleanChange,
   isProjectKind,
@@ -112,6 +113,7 @@ export function registerProjects(): void {
       status: 'In Arbeit',
       driveLinks: [],
       caption: '',
+      chats: [],
       notes: '',
       createdAt: now,
       updatedAt: now,
@@ -135,6 +137,11 @@ export function registerProjects(): void {
       await updateRowCells(key, project.codaRowId, cells);
     }
     return commit(applyChange(load(), id, valid, Date.now()));
+  });
+
+  ipcMain.handle(IPC.projectsAddChat, (_event, id: unknown, sessionId: unknown) => {
+    if (typeof id !== 'string' || typeof sessionId !== 'string') return load();
+    return commit(addChat(load(), id, sessionId, Date.now()));
   });
 
   ipcMain.handle(IPC.projectsRemove, (_event, id: unknown) => {

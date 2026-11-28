@@ -8,6 +8,8 @@ import type { SearchHit } from './fileSearch';
 import type { InboxMessage } from './inbox';
 import type { TodoChange, TodoItem, TodoStatus } from './todos';
 import type { ProjectsApi } from './projects';
+import type { CommentsApi } from './comments';
+import { PROJECT_CHANNELS } from './projectChannels';
 import type { Database } from './databases';
 import type { Page } from './pages';
 import type { AgentsApi, RoutinesApi } from './agentsIpc';
@@ -153,6 +155,7 @@ export interface VisionApi {
     onChange(callback: (messages: InboxMessage[]) => void): Unsubscribe;
   };
   projects: ProjectsApi;
+  comments: CommentsApi;
   todos: {
     list(): Promise<TodoItem[]>;
     /** Each returns the whole list after the change. */
@@ -311,15 +314,7 @@ export const IPC = {
   inboxSetDone: 'inbox:setDone',
   inboxRemove: 'inbox:remove',
   inboxChanged: 'inbox:changed',
-  projectsList: 'projects:list',
-  projectsAdd: 'projects:add',
-  projectsUpdate: 'projects:update',
-  projectsRemove: 'projects:remove',
-  projectsChanged: 'projects:changed',
-  projectsSyncState: 'projects:syncState',
-  projectsSync: 'projects:sync',
-  projectsSetToken: 'projects:setToken',
-  projectsDriveFolders: 'projects:driveFolders',
+  ...PROJECT_CHANNELS,
   todosList: 'todos:list',
   todosAdd: 'todos:add',
   todosUpdate: 'todos:update',

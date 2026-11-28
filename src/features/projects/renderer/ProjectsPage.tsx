@@ -2,6 +2,7 @@ import { FolderKanban, Plus, Search } from 'lucide-react';
 import { ACTIVE_STATUSES, PROJECT_KINDS, sortProjects, type Project } from '../../../shared/projects';
 import { CodaConnect } from './CodaConnect';
 import { ProjectBoard } from './ProjectBoard';
+import { Thumbnail } from './Thumbnail';
 import { ProjectDetail } from './ProjectDetail';
 import { KIND_LABELS, KindIcon, StatusTag, turnLabel } from './projectLook';
 import { displayTitle, useProjects, useProjectsPage, type KindFilter, type StageFilter } from './projectsStore';
@@ -27,21 +28,24 @@ function ProjectCard({ project, selected, onOpen }: { project: Project; selected
   const turn = turnLabel(project.status);
   return (
     <button className="project-card" data-selected={selected} data-status={project.status} onClick={onOpen}>
-      <span className="project-card-top">
-        <span className="proj-kind">
-          <KindIcon kind={project.kind} size={14} /> {KIND_LABELS[project.kind]}
+      <Thumbnail project={project} className="project-card-thumb" />
+      <span className="project-card-body">
+        <span className="project-card-top">
+          <span className="proj-kind">
+            <KindIcon kind={project.kind} size={13} /> {KIND_LABELS[project.kind]}
+          </span>
+          <span className="flex-1" />
+          <StatusTag status={project.status} />
         </span>
-        <StatusTag status={project.status} />
-      </span>
-      <span className="project-card-title">{displayTitle(project.title)}</span>
-      {project.caption && <span className="project-card-caption">{project.caption}</span>}
-      <span className="project-card-links caption">
-        {turn && <span>{turn}</span>}
-        <span className="flex-1" />
-        {project.codaRowId && <span title="Linked to Coda">Coda</span>}
-        {project.driveLinks.length > 0 && <span title="Drive files">Drive {project.driveLinks.length}</span>}
-        {project.chatSessionId && <span title="Has a Claude chat">Chat</span>}
-        {project.metricoolLink && <span title="Scheduled in Metricool">Metricool</span>}
+        <span className="project-card-title">{displayTitle(project.title)}</span>
+        {project.caption && <span className="project-card-caption">{project.caption}</span>}
+        <span className="project-card-links caption">
+          {turn && <span className="project-card-turn">{turn}</span>}
+          <span className="flex-1" />
+          {project.plannedFor && <span title="Planned for">{new Date(`${project.plannedFor}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</span>}
+          {project.chats.length > 0 && <span title="Claude chats">{project.chats.length === 1 ? '1 chat' : `${project.chats.length} chats`}</span>}
+          {project.metricoolLink && <span title="Scheduled in Metricool">Metricool</span>}
+        </span>
       </span>
     </button>
   );

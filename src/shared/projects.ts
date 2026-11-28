@@ -27,8 +27,8 @@ export interface Project {
   /** Google Drive links of the media (video, slides, folder). */
   driveLinks: string[];
   caption: string;
-  /** The Claude conversation for this post, continued from the project. */
-  chatSessionId?: string;
+  /** Every Claude conversation about this post, oldest first; the last one is continued by default. */
+  chats: ProjectChat[];
   /** The post in Metricool's planner once it is scheduled. */
   metricoolLink?: string;
   /** Planned publishing day, YYYY-MM-DD. */
@@ -38,7 +38,34 @@ export interface Project {
   updatedAt: number;
 }
 
-export type ProjectChange = Partial<Omit<Project, 'id' | 'createdAt' | 'updatedAt'>>;
+export interface ProjectChat {
+  sessionId: string;
+  startedAt: number;
+}
+
+export type ProjectChange = Partial<Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'chats'>>;
+
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The project's chats, from the list and the older single `chatSessionId` (before 2026-11-28 evening). */
+function normalizeChats(value: Record<string, unknown>): ProjectChat[] {
+  const list = Array.isArray(value.chats) ? (value.chats as Array<Record<string, unknown>>) : [];
+  const chats = list
+    .filter((chat) => typeof chat?.sessionId === 'string' && SESSION_ID.test(chat.sessionId))
+    .map((chat) => ({ sessionId: chat.sessionId as string, startedAt: typeof chat.startedAt === 'number' ? chat.startedAt : 0 }));
+  if (typeof value.chatSessionId === 'string' && SESSION_ID.test(value.chatSessionId) && !chats.some((chat) => chat.sessionId === value.chatSessionId)) {
+    chats.unshift({ sessionId: value.chatSessionId, startedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0 });
+  }
+  return chats.slice(-50);
+}
+
+/** Adds a chat to the project (once). */
+export function addChat(projects: Project[], id: string, sessionId: string, now: number): Project[] {
+  if (!SESSION_ID.test(sessionId)) return projects;
+  return projects.map((project) =>
+    project.id === id && !project.chats.some((chat) => chat.sessionId === sessionId) ? { ...project, chats: [...project.chats, { sessionId, startedAt: now }].slice(-50), updatedAt: now } : project,
+  );
+}
 
 /** One row read from the Coda board. */
 export interface CodaRow {
@@ -110,7 +137,7 @@ export function normalizeProject(raw: unknown): Project | null {
     codaLink: isWebLink(value.codaLink) ? value.codaLink : undefined,
     driveLinks,
     caption: text(value.caption),
-    chatSessionId: optionalText(value.chatSessionId, 100),
+    chats: normalizeChats(value),
     metricoolLink: isWebLink(value.metricoolLink) ? value.metricoolLink : undefined,
     plannedFor: typeof value.plannedFor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.plannedFor) ? value.plannedFor : undefined,
     notes: text(value.notes),
@@ -131,7 +158,7 @@ export function cleanChange(raw: unknown): ProjectChange | null {
   if (!merged) return null;
   const change: ProjectChange = {};
   for (const key of Object.keys(raw) as Array<keyof ProjectChange>) {
-    if (key in merged) (change as Record<string, unknown>)[key] = merged[key];
+    if (key in merged && (key as string) !== 'chats' && (key as string) !== 'id') (change as Record<string, unknown>)[key] = merged[key];
   }
   return Object.keys(change).length > 0 ? change : null;
 }
@@ -178,6 +205,7 @@ export function mergeCodaRows(projects: Project[], rows: CodaRow[], now: number,
       codaLink: isWebLink(row.browserLink) ? row.browserLink : undefined,
       driveLinks: links,
       caption: row.caption,
+      chats: [],
       notes: '',
       createdAt: now,
       updatedAt: now,
@@ -230,4 +258,20 @@ export interface ProjectsApi {
   setToken(token: string | null): Promise<ProjectsSync>;
   /** Google Drive for desktop's folders on this Mac (My Drive, Shared drives). */
   driveFolders(): Promise<string[]>;
+  /** Remembers a Claude chat started for the project. */
+  addChat(id: string, sessionId: string): Promise<Project[]>;
+  /** A preview image (data URL) of a Drive file shared by link, or null. */
+  thumbnail(link: string): Promise<string | null>;
+}
+
+/** The file id in a Drive link (".../file/d/<id>/view", "open?id=<id>"); null for folders and other sites. */
+export function driveFileId(link: string): string | null {
+  try {
+    const url = new URL(link);
+    if (!/(^|\.)google\.com$/.test(url.hostname) || url.pathname.includes('/folders/')) return null;
+    const id = url.pathname.match(/\/d\/([\w-]{10,})/)?.[1] ?? url.searchParams.get('id');
+    return id && /^[\w-]{10,}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
 }

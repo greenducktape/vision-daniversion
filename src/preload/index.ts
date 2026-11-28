@@ -66,6 +66,15 @@ const api: VisionApi = {
     sync: () => ipcRenderer.invoke(IPC.projectsSync),
     setToken: (token) => ipcRenderer.invoke(IPC.projectsSetToken, token),
     driveFolders: () => ipcRenderer.invoke(IPC.projectsDriveFolders),
+    thumbnail: (link) => ipcRenderer.invoke(IPC.projectsThumbnail, link),
+    addChat: (id, sessionId) => ipcRenderer.invoke(IPC.projectsAddChat, id, sessionId),
+  },
+  comments: {
+    read: (rowId, force) => ipcRenderer.invoke(IPC.commentsRead, rowId, force),
+    signIn: (rowId) => ipcRenderer.invoke(IPC.commentsSignIn, rowId),
+    cancelSignIn: () => ipcRenderer.invoke(IPC.commentsCancelSignIn),
+    signOut: () => ipcRenderer.invoke(IPC.commentsSignOut),
+    reply: (rowId, threadUri, text) => ipcRenderer.invoke(IPC.commentsReply, rowId, threadUri, text),
   },
   todos: {
     list: () => ipcRenderer.invoke(IPC.todosList),

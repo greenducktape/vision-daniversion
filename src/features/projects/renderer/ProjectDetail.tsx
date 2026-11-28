@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { CalendarClock, Copy, MessagesSquare, Trash2, X } from 'lucide-react';
-import { PROJECT_KINDS, PROJECT_STATUSES, isProjectStatus, isWebLink, projectBrief, type Project, type ProjectChange } from '../../../shared/projects';
+import { PROJECT_KINDS, PROJECT_STATUSES, isProjectStatus, isWebLink, type Project, type ProjectChange } from '../../../shared/projects';
 import { CODA_BOARD_URL, METRICOOL_PLANNER_URL } from '../../../shared/webPages';
 import { openInWebView } from '../../../renderer/core/webNav';
-import { openLinkedClaudeChat } from '../../../renderer/core/claudeChat';
-import { ClaudeLogo } from '../../../renderer/components/ClaudeLogo';
 import { DriveLinks, LinkRow } from './ProjectLinks';
+import { ProjectChats } from './ProjectChats';
+import { ProjectComments } from './ProjectComments';
+import { Thumbnail } from './Thumbnail';
 import { KIND_LABELS, KindIcon, turnLabel } from './projectLook';
 import { displayTitle, updateProject } from './projectsStore';
 
@@ -27,28 +28,7 @@ function useDraftField(value: string, save: (next: string) => void) {
   };
 }
 
-function Chat({ project, change }: { project: Project; change: (next: ProjectChange) => void }) {
-  const open = () =>
-    openLinkedClaudeChat({
-      key: `project-${project.id}`,
-      title: project.title,
-      sessionId: project.chatSessionId,
-      prefill: `${projectBrief(project)}\n\n`,
-      onSessionId: (chatSessionId) => change({ chatSessionId }),
-    });
-  return (
-    <LinkRow icon={<ClaudeLogo size={15} />} label="Claude">
-      <button className="pill-button" onClick={open}>{project.chatSessionId ? 'Continue chat' : 'Start chat with brief'}</button>
-      {project.chatSessionId && (
-        <button className="icon-button" title="Forget this chat (start a new one next time)" aria-label="Forget chat" onClick={() => change({ chatSessionId: '' })}>
-          <X size={14} strokeWidth={1.5} />
-        </button>
-      )}
-    </LinkRow>
-  );
-}
-
-/** One post: its Coda row and comments, Drive files, Claude chat, Metricool post, caption and notes. */
+/** One post: preview, status, links, the client's comments, its Claude chats, caption and notes. */
 export function ProjectDetail({ project, run, onClose }: { project: Project; run: Run; onClose: () => void }) {
   const change = (next: ProjectChange) => run(updateProject(project.id, next));
   const title = useDraftField(project.title, (next) => change({ title: next.trim() || 'Untitled' }));
@@ -78,6 +58,11 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
         <input className="proj-title proj-title-input" value={title.value} onChange={(event) => title.onChange(event.target.value)} onBlur={title.onBlur} aria-label="Title" />
       )}
       {turn && <p className="caption proj-turn">{turn}</p>}
+      {project.driveLinks[0] && (
+        <a className="proj-preview-link" href={project.driveLinks[0]} target="_blank" rel="noreferrer" title="Open in Google Drive">
+          <Thumbnail project={project} className="proj-preview" />
+        </a>
+      )}
 
       <div className="proj-props">
         <label className="proj-prop">
@@ -101,11 +86,10 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
       <div className="proj-links">
         <LinkRow icon={<MessagesSquare size={15} strokeWidth={1.5} />} label="Coda">
           <button className="pill-button" onClick={() => openInWebView('coda', project.codaLink ?? CODA_BOARD_URL)}>
-            {project.codaLink ? 'Open row & comments' : 'Open board'}
+            {project.codaLink ? 'Open row in Coda' : 'Open board'}
           </button>
         </LinkRow>
         <DriveLinks project={project} change={change} />
-        <Chat project={project} change={change} />
         <LinkRow icon={<CalendarClock size={15} strokeWidth={1.5} />} label="Metricool">
           <input
             className="proj-input"
@@ -120,6 +104,15 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
         </LinkRow>
       </div>
 
+      <section className="proj-box">
+        <ProjectComments project={project} />
+      </section>
+
+      <section className="proj-box">
+        <ProjectChats project={project} />
+      </section>
+
+      <section className="proj-box">
       <div className="proj-section-head">
         <span className="section-label">Caption</span>
         <span className="flex-1" />
@@ -127,9 +120,12 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
       </div>
       <textarea className="proj-text" rows={8} value={caption.value} placeholder="Text für den Post" onChange={(event) => caption.onChange(event.target.value)} onBlur={caption.onBlur} />
       {project.codaRowId && <p className="caption proj-hint">Saved to the Coda board ("Text für den Post") when you leave the box.</p>}
+      </section>
 
-      <div className="proj-section-head"><span className="section-label">Notes & client feedback</span></div>
-      <textarea className="proj-text" rows={6} value={notes.value} placeholder="Paste Julia's and Dave's comments, your to-dos for this post…" onChange={(event) => notes.onChange(event.target.value)} onBlur={notes.onBlur} />
+      <section className="proj-box">
+        <div className="proj-section-head"><span className="section-label">Notes</span></div>
+        <textarea className="proj-text" rows={4} value={notes.value} placeholder="Your to-dos and ideas for this post…" onChange={(event) => notes.onChange(event.target.value)} onBlur={notes.onBlur} />
+      </section>
     </aside>
   );
 }

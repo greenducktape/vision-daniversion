@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react';
 import { sortProjects, type Project, type ProjectStatus } from '../../../shared/projects';
 import { KindIcon, StatusTag } from './projectLook';
+import { Thumbnail } from './Thumbnail';
 import { displayTitle, updateProject } from './projectsStore';
 
 /** The Coda board's columns, in the order a post moves through them. Posted and Canceled stay in the list view. */
@@ -72,6 +73,7 @@ export function ProjectBoard({ projects, selectedId, onOpen, run }: Props) {
                 onClick={() => onOpen(project.id)}
                 onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && onOpen(project.id)}
               >
+                {project.driveLinks[0] && <Thumbnail project={project} className="proj-board-thumb" />}
                 <span className="proj-board-card-title">
                   <KindIcon kind={project.kind} size={13} />
                   <span>{displayTitle(project.title)}</span>

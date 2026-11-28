@@ -55,10 +55,14 @@ test('Projects with real posts (screenshots only)', async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await menu(page).getByRole('tab', { name: 'Projects' }).click();
   await page.getByRole('radio', { name: 'Board' }).click();
+  await page.locator('.proj-board-thumb img').first().waitFor({ timeout: 20_000 }).catch(() => undefined);
+  await page.waitForTimeout(1500);
   await page.screenshot({ path: join(SHOTS as string, 'real-board.png') });
   await page.getByRole('radio', { name: 'Cards' }).click();
   await page.getByRole('radio', { name: 'All' }).click();
   await page.locator('.project-card').first().click();
+  await page.locator('.proj-preview img').waitFor({ timeout: 20_000 }).catch(() => undefined);
+  await page.waitForTimeout(1500);
   await page.screenshot({ path: join(SHOTS as string, 'real-cards.png') });
   await app.close();
 });

@@ -157,7 +157,7 @@
 /* Cards: kind and status on top, the title, two lines of caption, what is linked. */
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--space-3);
 }
 
@@ -165,8 +165,8 @@
   display: flex;
   min-height: 140px;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
+  overflow: hidden;
+  padding: 0;
   border-radius: var(--radius-card);
   background: var(--color-card);
   box-shadow:
@@ -174,6 +174,41 @@
     var(--shadow-control);
   text-align: left;
   transition: transform var(--duration-fast) var(--ease);
+}
+
+.project-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+/* The post's preview on top: video frame, photo or the carousel's first page. */
+.project-card-thumb {
+  display: flex;
+  height: 150px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--color-row-hover);
+  color: var(--color-text-faint);
+}
+
+.project-card-thumb img,
+.proj-board-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-card-turn {
+  font-weight: 500;
+}
+
+.project-card[data-status='Korrektur'] .project-card-turn {
+  color: var(--color-tag-red-text);
 }
 
 .project-card:hover {
@@ -593,4 +628,168 @@
 
 .proj-input[aria-invalid='true'] {
   border-color: var(--color-danger);
+}
+
+/* Detail: each part in its own soft box. */
+.proj-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.proj-box .proj-section-head {
+  margin-top: 0;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.proj-preview-link {
+  display: block;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.proj-preview {
+  display: flex;
+  max-height: 300px;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-row-hover);
+  color: var(--color-text-faint);
+}
+
+.proj-preview img {
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+}
+
+.proj-board-thumb {
+  display: flex;
+  height: 96px;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) var(--space-1);
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  background: var(--color-row-hover);
+}
+
+.proj-board-card {
+  overflow: hidden;
+}
+
+/* Comment threads: whose turn on top, then the conversation, then the reply box. */
+.proj-comments,
+.proj-chats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.proj-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  background: var(--color-row-hover);
+  box-shadow: inset 3px 0 0 var(--color-tag-gray-text);
+}
+
+.proj-thread[data-turn='yours'] {
+  box-shadow: inset 3px 0 0 var(--color-tag-red-text);
+}
+
+.proj-thread[data-turn='client'] {
+  box-shadow: inset 3px 0 0 var(--color-tag-yellow-text);
+}
+
+.proj-thread[data-turn='done'] {
+  box-shadow: inset 3px 0 0 var(--color-tag-green-text);
+}
+
+.proj-thread-turn {
+  font-weight: 600;
+}
+
+.proj-comment-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.proj-comment-author {
+  font-weight: 600;
+  font-size: var(--size-small);
+}
+
+.proj-comment-text {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+  user-select: text;
+}
+
+.proj-comment-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 2px 0 0;
+}
+
+.proj-reply {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.proj-reply-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.proj-chip-button {
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 12px;
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--size-small);
+}
+
+.proj-chip-button:hover {
+  color: var(--color-text);
+}
+
+.proj-signin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.proj-chat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-row);
+  text-align: left;
+}
+
+.proj-chat-row:hover {
+  background: var(--color-row-hover);
+}
+
+/* The panel scrolls: its parts keep their height instead of being squeezed to nothing. */
+.proj-detail > * {
+  flex-shrink: 0;
 }
