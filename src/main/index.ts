@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import { APP_NAME } from '../shared/app';
 import { registerAppHandlers } from './appHandlers';
+import { registerFinderFolders } from './finderFolders';
 import { buildAppMenu } from './menu';
 import { mainFeatures } from './registry';
 import { resolveShellPath } from './shellEnv';
@@ -29,6 +30,7 @@ app.whenReady().then(() => {
   loadAppState();
   void resolveShellPath();
   registerAppHandlers();
+  registerFinderFolders();
   registerFsHandlers();
   registerImageProtocol();
   registerPreviewProtocol();

@@ -3,14 +3,19 @@ import { CalendarClock, Copy, MessagesSquare, Trash2, X } from 'lucide-react';
 import { PROJECT_KINDS, PROJECT_STATUSES, isProjectStatus, isWebLink, type Project, type ProjectChange } from '../../../shared/projects';
 import { CODA_BOARD_URL, METRICOOL_PLANNER_URL, isAllowedWebPage } from '../../../shared/webPages';
 import { openInWebView } from '../../../renderer/core/webNav';
-import { DriveLinks, LinkRow } from './ProjectLinks';
+import { DriveLinks, FolderLink, LinkRow } from './ProjectLinks';
+import { codaRowLink } from '../../../shared/projectPlaces';
 import { ProjectChats } from './ProjectChats';
 import { ProjectComments } from './ProjectComments';
 import { Thumbnail } from './Thumbnail';
-import { KIND_LABELS, KindIcon, turnLabel } from './projectLook';
+import { KIND_LABELS, KindIcon, StatusTag, turnLabel } from './projectLook';
+import { Select } from '../../../renderer/components/Select';
 import { displayTitle, updateProject } from './projectsStore';
 
 type Run = (action: Promise<Project[]>) => void;
+
+const STATUS_OPTIONS = PROJECT_STATUSES.map((status) => ({ value: status, label: <StatusTag status={status} /> }));
+const KIND_OPTIONS = PROJECT_KINDS.map((kind) => ({ value: kind, label: <><KindIcon kind={kind} size={14} /> {KIND_LABELS[kind]}</> }));
 
 /**
  * A text that saves when you leave the box (and not on every key). While you aren't typing in it,
@@ -65,18 +70,14 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
       )}
 
       <div className="proj-props">
-        <label className="proj-prop">
+        <div className="proj-prop">
           <span className="caption">Status{project.codaRowId ? ' (Coda)' : ''}</span>
-          <select value={project.status} onChange={(event) => isProjectStatus(event.target.value) && change({ status: event.target.value })}>
-            {PROJECT_STATUSES.map((status) => <option key={status}>{status}</option>)}
-          </select>
-        </label>
-        <label className="proj-prop">
+          <Select label="Status" value={project.status} options={STATUS_OPTIONS} onChange={(status) => isProjectStatus(status) && change({ status })} />
+        </div>
+        <div className="proj-prop">
           <span className="caption">Kind</span>
-          <select value={project.kind} onChange={(event) => change({ kind: event.target.value as Project['kind'] })}>
-            {PROJECT_KINDS.map((kind) => <option key={kind} value={kind}>{KIND_LABELS[kind]}</option>)}
-          </select>
-        </label>
+          <Select label="Kind" value={project.kind} options={KIND_OPTIONS} onChange={(kind) => change({ kind })} />
+        </div>
         <label className="proj-prop">
           <span className="caption">Planned for</span>
           <input type="date" value={project.plannedFor ?? ''} onChange={(event) => change({ plannedFor: event.target.value })} />
@@ -85,11 +86,12 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
 
       <div className="proj-links">
         <LinkRow icon={<MessagesSquare size={15} strokeWidth={1.5} />} label="Coda">
-          <button className="pill-button" onClick={() => openInWebView('coda', project.codaLink ?? CODA_BOARD_URL)}>
-            {project.codaLink ? 'Open row in Coda' : 'Open board'}
+          <button className="pill-button" onClick={() => openInWebView('coda', project.codaRowId ? codaRowLink(project.codaRowId) : CODA_BOARD_URL)}>
+            {project.codaRowId ? 'Open row in Coda' : 'Open board'}
           </button>
         </LinkRow>
         <DriveLinks project={project} change={change} />
+        <FolderLink project={project} run={run} />
         <LinkRow icon={<CalendarClock size={15} strokeWidth={1.5} />} label="Metricool">
           <input
             className="proj-input"

@@ -19,8 +19,11 @@ export function ProjectChats({ project }: { project: Project }) {
   const titles = useChatTitles();
   const remember = (sessionId: string) => void window.vision.projects.addChat(project.id, sessionId);
   const open = (sessionId: string) => openLinkedClaudeChat({ key: `chat-${sessionId}`, title: titles.get(sessionId) ?? project.title, sessionId, onSessionId: remember });
-  const start = () =>
-    openLinkedClaudeChat({ key: `project-${project.id}-${Date.now().toString(36)}`, title: project.title, prefill: `${projectBrief(project)}\n\n`, onSessionId: remember });
+  // The project's folder is made first, so Claude knows where the raw files go.
+  const start = async () => {
+    const withFolder = (await window.vision.projects.folder(project.id)).find((item) => item.id === project.id) ?? project;
+    openLinkedClaudeChat({ key: `project-${project.id}-${Date.now().toString(36)}`, title: project.title, prefill: `${projectBrief(withFolder)}\n\n`, onSessionId: remember });
+  };
   const chats = [...project.chats].reverse();
 
   return (
@@ -29,7 +32,7 @@ export function ProjectChats({ project }: { project: Project }) {
         <ClaudeLogo size={14} />
         <span className="section-label">Claude chats</span>
         <span className="flex-1" />
-        <button className="pill-button" onClick={start} title="New chat with the post's details typed in">
+        <button className="pill-button" onClick={() => void start()} title="New chat with the post's details typed in">
           <MessageSquarePlus size={14} strokeWidth={1.5} /> New chat
         </button>
       </div>

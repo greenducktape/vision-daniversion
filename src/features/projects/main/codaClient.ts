@@ -1,4 +1,5 @@
 import type { CodaRow } from '../../../shared/projects';
+import { codaRowLink } from '../../../shared/projectPlaces';
 
 /**
  * Reads the BWTV board ("Posts Prüfen") through Coda's REST API with Dani's API token
@@ -49,7 +50,8 @@ export function toCodaRow(raw: RawRow): CodaRow | null {
     status: cellText(values[COLUMNS.status]),
     link: cellText(values[COLUMNS.link]),
     caption: cellText(values[COLUMNS.caption]),
-    browserLink: typeof raw.browserLink === 'string' ? raw.browserLink : '',
+    // The API's own browserLink opens only the doc; this one opens the row.
+    browserLink: codaRowLink(raw.id),
   };
 }
 

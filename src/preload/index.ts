@@ -12,6 +12,9 @@ const api: VisionApi = {
     getBootState: () => ipcRenderer.invoke(IPC.bootState),
     openFolderDialog: () => ipcRenderer.invoke(IPC.openFolderDialog),
     openFolder: (path, options) => ipcRenderer.invoke(IPC.openFolder, path, options),
+    pinnedFolders: () => ipcRenderer.invoke(IPC.pinnedFolders),
+    setPinnedFolders: (paths) => ipcRenderer.invoke(IPC.setPinnedFolders, paths),
+    pinFolderDialog: () => ipcRenderer.invoke(IPC.pinFolderDialog),
     removeRecent: (path) => ipcRenderer.invoke(IPC.removeRecent, path),
     saveLayout: (layout) => ipcRenderer.send(IPC.saveLayout, layout),
     setDirtyFiles: (paths) => ipcRenderer.send(IPC.setDirtyFiles, paths),
@@ -68,6 +71,8 @@ const api: VisionApi = {
     driveFolders: () => ipcRenderer.invoke(IPC.projectsDriveFolders),
     thumbnail: (link) => ipcRenderer.invoke(IPC.projectsThumbnail, link),
     addChat: (id, sessionId) => ipcRenderer.invoke(IPC.projectsAddChat, id, sessionId),
+    folder: (id) => ipcRenderer.invoke(IPC.projectsFolder, id),
+    revealFolder: (id) => ipcRenderer.send(IPC.projectsRevealFolder, id),
   },
   apps: {
     list: (force) => ipcRenderer.invoke(IPC.appsList, force),

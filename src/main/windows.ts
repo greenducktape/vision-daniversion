@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { WindowBounds } from './appState';
 import { getAppState, updateAppState } from './stateStore';
 import { clampZoom, withRecentFolder } from './appState';
+import { projectsRoot } from './finderFolders';
 
 export interface WindowContext {
   window: BrowserWindow;
@@ -13,6 +14,8 @@ export interface WindowContext {
   closeConfirmed: boolean;
   /** True from switching to another folder until the page has reloaded: the old page's late layout saves would land on the new folder. */
   switching: boolean;
+  /** Handed to the page once at its first load (see BootState.startView). */
+  startView: string | null;
 }
 
 type WindowClosedListener = (context: WindowContext) => void;
@@ -24,6 +27,8 @@ let isQuitting = false;
 const DEFAULT_SIZE = { width: 1440, height: 900 };
 /** Background mode for tests: windows render but are never shown. */
 const HEADLESS = process.env['VISION_HEADLESS'] === '1';
+/** The page VISION starts on; tests set VISION_START_VIEW='' to start where the page would on its own. */
+const START_VIEW = process.env['VISION_START_VIEW'] ?? 'projects';
 /** See-through, so macOS's frosted glass (vibrancy) shows behind the menus; the page paints its own background. */
 const BACKGROUND_COLOR = '#00000000';
 
@@ -110,7 +115,11 @@ export function changeZoom(step: number): void {
   }
 }
 
-export function createWindow(folder: string | null, bounds: WindowBounds | null = null): BrowserWindow {
+/**
+ * A window on `folder`; without one it opens ~/Projekte, so VISION starts right on the Projects
+ * page instead of asking for a folder (Dani, 2026-11-30).
+ */
+export function createWindow(folder: string | null, bounds: WindowBounds | null = null, startView: string | null = START_VIEW): BrowserWindow {
   const window = new BrowserWindow({
     ...(bounds ?? DEFAULT_SIZE),
     minWidth: 720,
@@ -134,7 +143,7 @@ export function createWindow(folder: string | null, bounds: WindowBounds | null 
     },
   });
   const webContentsId = window.webContents.id;
-  const context: WindowContext = { window, webContents: window.webContents, folder, dirtyFiles: [], closeConfirmed: false, switching: false };
+  const context: WindowContext = { window, webContents: window.webContents, folder: folder ?? projectsRoot(), dirtyFiles: [], closeConfirmed: false, switching: false, startView: startView || null };
   contexts.set(webContentsId, context);
   lockDownNavigation(window);
   watchWindowEvents(context, webContentsId);
@@ -172,7 +181,8 @@ export function openFolderInWindow(folder: string, fromWindow?: BrowserWindow, o
     reusable.window.webContents.reload();
     return;
   }
-  createWindow(folder);
+  // Opened from a click on a folder: its files, not the Projects page.
+  createWindow(folder, null, null);
 }
 
 /** Reopens the windows from the last session, or one Welcome window. */

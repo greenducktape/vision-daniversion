@@ -20,6 +20,8 @@ export interface AppState {
   layouts: Record<string, FolderLayout>;
   /** Interface zoom (⌘+ / ⌘−), shared by all windows like VS Code. 0 is 100%. */
   zoomLevel: number;
+  /** Folders pinned in the Finder view; missing until Dani changes them (then VISION's defaults apply). */
+  pinnedFolders?: string[];
 }
 
 export function emptyAppState(): AppState {
@@ -87,6 +89,7 @@ export function normalizeAppState(raw: unknown): AppState {
     windows: toWindows(raw['windows']),
     layouts,
     zoomLevel: clampZoom(raw['zoomLevel']),
+    ...(Array.isArray(raw['pinnedFolders']) ? { pinnedFolders: toStringList(raw['pinnedFolders']) } : {}),
   };
 }
 

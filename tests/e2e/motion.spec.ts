@@ -27,13 +27,13 @@ test('menu and file tree: highlights glide between rows; scrollbars show only wh
     const top = () => selected.evaluate((element) => element.getBoundingClientRect().top);
     const rowTop = (name: string) => menu(page).getByRole('tab', { name }).evaluate((element) => element.getBoundingClientRect().top);
     await expect.poll(async () => Math.abs((await top()) - (await rowTop('Settings')))).toBeLessThan(1);
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
-    await expect.poll(async () => Math.abs((await top()) - (await rowTop('Workspace')))).toBeLessThan(1);
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
+    await expect.poll(async () => Math.abs((await top()) - (await rowTop('Finder')))).toBeLessThan(1);
     await menu(page).getByRole('tab', { name: 'Calendar' }).hover();
     await expect(page.locator(pill('hover', '.menu-list'))).toHaveAttribute('data-shown', 'true');
 
     // File tree: hover pill under the row, a guide line under an open folder.
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     const tree = page.getByRole('tree', { name: 'Files' });
     await tree.getByRole('treeitem', { name: 'notes' }).click();
     await expect(tree.locator('.tree-group')).toHaveCount(1);

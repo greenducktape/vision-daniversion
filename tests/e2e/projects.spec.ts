@@ -23,10 +23,23 @@ test('Projects: menu, a post with its links, the sidebar on the left', async () 
   for (const gone of ['Dashboard', 'Content', 'Agents', 'Inbox']) await expect(nav.getByRole('tab', { name: gone })).toHaveCount(0);
   await expect(nav.getByRole('tab', { name: 'Coda Board' })).toBeVisible();
 
-  await nav.getByRole('listitem', { name: /Reel Erbach/ }).click();
+  // Only the main rows in the menu, no posts or folders under them (Dani, 2026-11-30).
+  await expect(nav.getByRole('listitem')).toHaveCount(0);
+  await nav.getByRole('tab', { name: 'Projects' }).click();
+  await page.locator('.project-card', { hasText: 'Reel Erbach' }).click();
   await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
   const detail = page.getByRole('complementary', { name: 'Reel Erbach Saison-Momente' });
   await expect(detail.getByText('Your turn: corrections')).toBeVisible();
+
+  // VISION's own dropdown: the kind changes.
+  await detail.getByRole('button', { name: 'Kind' }).click();
+  await detail.getByRole('option', { name: 'Carousel' }).click();
+  await expect(detail.getByRole('button', { name: 'Kind' })).toContainText('Carousel');
+
+  // The project's folder for raw files: made on the first click.
+  await detail.getByRole('button', { name: 'Create folder' }).click();
+  await expect(detail.getByRole('button', { name: 'Reel Erbach Saison-Momente' })).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Show in Finder' })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'projects.png') });
 
   // Board: drag a post to another status column.
@@ -38,7 +51,7 @@ test('Projects: menu, a post with its links, the sidebar on the left', async () 
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'board.png') });
   await page.getByRole('radio', { name: 'Cards' }).click();
 
-  await nav.getByRole('tab', { name: 'Workspace' }).click();
+  await nav.getByRole('tab', { name: 'Finder' }).click();
   const menuBox = await nav.boundingBox();
   const sidebarBox = await page.getByRole('complementary', { name: 'Sidebar' }).boundingBox();
   expect(sidebarBox && menuBox && sidebarBox.x >= menuBox.x + menuBox.width - 1).toBe(true);

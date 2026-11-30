@@ -43,6 +43,8 @@ export async function launch(
       VISION_CLAUDE_PROJECTS_DIR: projectsDir,
       // Background mode: nothing shows on screen.
       VISION_HEADLESS: '1',
+      VISION_START_VIEW: '',
+      VISION_PROJECTS_ROOT: mkdtempSync(join(tmpdir(), 'vision-projekte-')),
       ...extraEnv,
     },
   });

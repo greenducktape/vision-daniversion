@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { X } from 'lucide-react';
+import { useWorkspace } from '../core/workspaceStore';
 import { allWorkspaceTabs } from '../core/featureIndex';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -56,6 +58,11 @@ export function WorkspaceTabStrip() {
           {tab.icon}
         </button>
       ))}
+      <span className="flex-1" />
+      {/* Dani, 2026-11-30: "this finder in the middle, I want to be able to close it". */}
+      <button className="icon-button ws-close no-drag" title="Close this panel (⌘⇧\\)" aria-label="Close panel" onClick={() => useWorkspace.getState().toggleSidebar()}>
+        <X size={15} strokeWidth={1.5} />
+      </button>
     </div>
   );
 }

@@ -188,7 +188,7 @@
 /* The post's preview on top: video frame, photo or the carousel's first page. */
 .project-card-thumb {
   display: flex;
-  height: 150px;
+  aspect-ratio: 4 / 5;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -197,11 +197,28 @@
   color: var(--color-text-faint);
 }
 
-.project-card-thumb img,
-.proj-board-thumb img {
+/* Thumbnail: the full picture in front, a blurred copy of it filling the frame behind. */
+.thumb {
+  position: relative;
+  isolation: isolate;
+}
+
+.thumb-fill {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  filter: blur(18px) saturate(1.2);
+  opacity: 0.6;
+  transform: scale(1.2);
+}
+
+.thumb-main {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .project-card-turn {
@@ -217,11 +234,11 @@
 }
 
 /* The preview zooms in a touch on hover, like a photo library (transform only, so it stays smooth). */
-.project-card-thumb img {
+.project-card-thumb .thumb-main {
   transition: transform var(--duration-base) var(--ease);
 }
 
-.project-card:hover .project-card-thumb img {
+.project-card:hover .project-card-thumb .thumb-main {
   transform: scale(1.03);
 }
 
@@ -518,61 +535,13 @@
 }
 
 /* Under Projects in the menu: the posts in progress, indented like Notion's sub-pages. */
-.menu-sub {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  margin: 0 0 var(--space-2);
-}
-
-.menu-subrow {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-2);
-  height: 26px;
-  padding: 0 var(--space-2) 0 var(--space-6);
-  border-radius: var(--radius-row);
-  color: var(--color-text-muted);
-  font-size: var(--size-small);
-  text-align: left;
-  transition: background-color var(--duration-fast) var(--ease);
-}
-
-.menu-subrow:hover,
-.menu-subrow[data-selected='true'] {
-  background: var(--color-row-hover);
-  color: var(--color-text);
-}
-
-.menu-subrow-dot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--color-tag-blue-text);
-}
-
-.menu-subrow[data-status='Korrektur'] .menu-subrow-dot {
-  background: var(--color-tag-red-text);
-}
-
-.menu-subrow[data-status='Prüfen'] .menu-subrow-dot {
-  background: var(--color-tag-yellow-text);
-}
-
-.menu-subrow[data-status='Freigegeben'] .menu-subrow-dot {
-  background: var(--color-tag-green-text);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .project-card,
   .proj-detail {
     animation: none;
   }
 
-  .project-card:hover .project-card-thumb img {
+  .project-card:hover .project-card-thumb .thumb-main {
     transform: none;
   }
 
@@ -688,22 +657,20 @@
 
 .proj-preview {
   display: flex;
-  max-height: 300px;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  max-height: 460px;
   align-items: center;
   justify-content: center;
   background: var(--color-row-hover);
   color: var(--color-text-faint);
 }
 
-.proj-preview img {
-  max-width: 100%;
-  max-height: 300px;
-  object-fit: contain;
-}
 
 .proj-board-thumb {
   display: flex;
-  height: 96px;
+  aspect-ratio: 4 / 5;
+  max-height: 320px;
   margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) var(--space-1);
   overflow: hidden;
   border-radius: 8px 8px 0 0;
@@ -825,4 +792,32 @@
 /* The panel scrolls: its parts keep their height instead of being squeezed to nothing. */
 .proj-detail > * {
   flex-shrink: 0;
+}
+
+/* Buttons in Projects: compact and outlined like the dropdowns, not the big round app-wide pills (Dani, 2026-11-30). */
+.projects-page .pill-button {
+  flex-shrink: 0;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.projects-page .pill-button:hover {
+  background: var(--color-row-hover);
+}
+
+.proj-prop input[type='date'] {
+  height: 30px;
+  border-radius: 7px;
+}
+
+.proj-folder {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

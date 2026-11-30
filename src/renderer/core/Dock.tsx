@@ -5,6 +5,8 @@ import type { TabParams } from './feature';
 import { allTabTypes } from './featureIndex';
 import { showPanes } from './activeView';
 import { openDefaultPanels, setDockApi } from './dockActions';
+import { startAskedChat } from './openFolder';
+import { useWorkspace } from './workspaceStore';
 import { PanelTab } from './PanelTab';
 import { EmptyDock } from './EmptyDock';
 import { NewTabButton } from './NewTabButton';
@@ -71,6 +73,7 @@ export function Dock({ savedLayout, onLayoutChange }: DockProps) {
     restoreLayout(api, savedLayout);
     if (api.panels.length === 0) openDefaultPanels();
     markCornerGroups(api);
+    startAskedChat(useWorkspace.getState().folder);
     // A tab opened while a view covers the panes (⌘T in Notion mode) must not open out of sight.
     api.onDidAddPanel(showPanes);
     api.onDidLayoutChange(() => {

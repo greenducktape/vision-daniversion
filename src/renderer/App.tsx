@@ -3,6 +3,7 @@ import type { BootState, MenuCommandId } from '../shared/ipc';
 import { installKeybindings, registerCommands, runCommand } from './core/commands';
 import { closeActivePanel } from './core/dockActions';
 import { useWorkspace } from './core/workspaceStore';
+import { useActiveViewStore } from './core/activeView';
 import { FolderMissing, Welcome } from './components/Welcome';
 import { draggedTreePaths } from './core/treeDrag';
 import { Workspace } from './components/Workspace';
@@ -65,6 +66,8 @@ export function App() {
 
   useEffect(() => {
     void window.vision.app.getBootState().then((state) => {
+      // Just started: open on Projects, whatever view was last used (Dani, 2026-11-30).
+      if (state.startView) useActiveViewStore.getState().select(state.startView);
       if (state.folder) {
         useWorkspace.setState({
           folder: state.folder,

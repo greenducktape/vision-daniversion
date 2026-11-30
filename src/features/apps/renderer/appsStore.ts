@@ -44,7 +44,7 @@ export async function cloneApp(name: string): Promise<void> {
   }
 }
 
-/** Opens the app's folder in VISION, in this window: files on the left, Claude beside them. */
-export function openApp(path: string): void {
-  openFolderFromMenu(path);
+/** Opens the app's folder in VISION, in this window: files on the left, and with `chat` a new Claude chat beside them. */
+export function openApp(path: string, chat = false): void {
+  openFolderFromMenu(path, { chat });
 }

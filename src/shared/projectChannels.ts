@@ -11,6 +11,8 @@ export const PROJECT_CHANNELS = {
   projectsDriveFolders: 'projects:driveFolders',
   projectsThumbnail: 'projects:thumbnail',
   projectsAddChat: 'projects:addChat',
+  projectsFolder: 'projects:folder',
+  projectsRevealFolder: 'projects:revealFolder',
   commentsRead: 'comments:read',
   commentsSignIn: 'comments:signIn',
   commentsCancelSignIn: 'comments:cancelSignIn',

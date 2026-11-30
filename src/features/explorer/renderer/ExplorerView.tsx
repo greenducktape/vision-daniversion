@@ -9,6 +9,7 @@ import { FileSearch, useFileSearch } from './FileSearch';
 import { trashEntry } from './treeActions';
 import { TreeChildren } from './TreeChildren';
 import { useTree } from './treeStore';
+import { PinnedFolders } from './PinnedFolders';
 
 const REFRESH_DELAY_MS = 120;
 const ICON = { size: 15, strokeWidth: 1.5 };
@@ -118,6 +119,7 @@ export function ExplorerView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <PinnedFolders />
       <ExplorerHeader folder={folder} showHidden={showHidden} />
       {notice && (
         <div className="mx-2 mb-1 flex items-start gap-2 rounded-md px-2 py-1.5" style={{ background: 'var(--color-danger-soft)', fontSize: 'var(--size-small)' }}>

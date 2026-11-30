@@ -62,7 +62,7 @@ test('notion view: takes over the window, writes a page with shortcuts and "/", 
     await page.mouse.move(0, 0);
     await page.screenshot({ animations: 'disabled', path: 'test-results/notion-page.png' });
 
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await expect(page.getByRole('tab', { name: /Claude/ }).first()).toBeVisible();
     await menu(page).getByRole('tab', { name: 'Database' }).click();
     await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('LIFE OS');

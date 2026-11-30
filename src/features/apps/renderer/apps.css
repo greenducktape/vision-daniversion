@@ -117,34 +117,46 @@
   margin-top: auto;
 }
 
-.apps-open {
+/* Card buttons: a quiet outlined one (Files, Clone) and the main one (Chat), same height and shape. */
+.apps-btn {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: var(--space-1);
+  gap: 6px;
   height: 28px;
   padding: 0 var(--space-3);
-  border-radius: 6px;
-  background: var(--color-notion-blue);
-  color: var(--color-on-accent);
+  border-radius: 7px;
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text);
+  font-size: var(--size-small);
   font-weight: 500;
-  transition: transform var(--duration-fast) var(--ease);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 }
 
-.apps-open:active {
+.apps-btn:hover:not(:disabled) {
+  background: var(--color-row-hover);
+}
+
+.apps-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-/* In the menu: a dot per app, yellow when it has uncommitted changes. */
-.apps-dot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--color-tag-green-text);
+.apps-btn:disabled {
+  color: var(--color-text-faint);
 }
 
-.apps-dot[data-changes='true'] {
-  background: var(--color-tag-yellow-text);
+.apps-btn-primary {
+  background: var(--color-text);
+  box-shadow: none;
+  color: var(--color-card);
+}
+
+.apps-btn-primary:hover:not(:disabled) {
+  background: var(--color-text);
+  opacity: 0.88;
 }
 
 @media (prefers-reduced-motion: reduce) {

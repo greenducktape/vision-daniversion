@@ -91,7 +91,7 @@ test('Boards home: renaming a board open in a tab moves the tab with it; its edi
     await expect.poll(() => existsSync(join(folder, 'Roadmap.excalidraw'))).toBe(true);
 
     // Back in the tab (now Roadmap), draw a rectangle: it saves to Roadmap, and Plan stays gone.
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await expect(page.getByRole('tab', { name: /Roadmap\.excalidraw/ })).toBeVisible();
     const canvas = page.locator('.board-canvas canvas.interactive');
     const box = await canvas.boundingBox();

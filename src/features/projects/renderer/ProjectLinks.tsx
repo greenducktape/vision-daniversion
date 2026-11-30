@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { HardDrive, X } from 'lucide-react';
+import { FolderOpen, HardDrive, X } from 'lucide-react';
 import { extractLinks, type Project, type ProjectChange } from '../../../shared/projects';
+import { openFolderFromMenu } from '../../../renderer/core/openFolder';
+import { baseName } from '../../../renderer/core/workspaceStore';
 
 export function LinkRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
@@ -42,6 +44,30 @@ export function DriveLinks({ project, change }: { project: Project; change: (nex
         ))}
         <input className="proj-input" value={pasting} placeholder="Paste a Drive link" onChange={(event) => setPasting(event.target.value)} onBlur={add} onKeyDown={(event) => event.key === 'Enter' && add()} />
       </div>
+    </LinkRow>
+  );
+}
+
+/**
+ * The project's folder in ~/Projekte for raw videos and photos (Dani, 2026-11-30): made on the
+ * first click or the first chat, then opened in VISION's Finder or in macOS Finder.
+ */
+export function FolderLink({ project, run }: { project: Project; run: (action: Promise<Project[]>) => void }) {
+  const folder = project.folder;
+  return (
+    <LinkRow icon={<FolderOpen size={15} strokeWidth={1.5} />} label="Folder">
+      {folder ? (
+        <>
+          <button className="proj-chip proj-folder" title={`Open ${folder} in VISION's Finder`} onClick={() => openFolderFromMenu(folder)}>
+            {baseName(folder)}
+          </button>
+          <button className="pill-button" onClick={() => window.vision.projects.revealFolder(project.id)}>Show in Finder</button>
+        </>
+      ) : (
+        <button className="pill-button" title="A folder in ~/Projekte for the raw videos and photos" onClick={() => run(window.vision.projects.folder(project.id))}>
+          Create folder
+        </button>
+      )}
     </LinkRow>
   );
 }

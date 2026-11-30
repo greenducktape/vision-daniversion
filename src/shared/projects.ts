@@ -5,6 +5,8 @@
  * Pure and unit tested; saved by `src/features/projects/main/projectStore.ts`.
  */
 
+import { codaRowLink } from './projectPlaces';
+
 export const PROJECT_KINDS = ['carousel', 'post', 'video'] as const;
 export type ProjectKind = (typeof PROJECT_KINDS)[number];
 
@@ -33,6 +35,8 @@ export interface Project {
   metricoolLink?: string;
   /** Planned publishing day, YYYY-MM-DD. */
   plannedFor?: string;
+  /** Its folder in ~/Projekte for the raw videos and photos, made on first use (VISION sets it, not edits). */
+  folder?: string;
   notes: string;
   createdAt: number;
   updatedAt: number;
@@ -43,7 +47,7 @@ export interface ProjectChat {
   startedAt: number;
 }
 
-export type ProjectChange = Partial<Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'chats'>>;
+export type ProjectChange = Partial<Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'chats' | 'folder'>>;
 
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -140,6 +144,7 @@ export function normalizeProject(raw: unknown): Project | null {
     chats: normalizeChats(value),
     metricoolLink: isWebLink(value.metricoolLink) ? value.metricoolLink : undefined,
     plannedFor: typeof value.plannedFor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.plannedFor) ? value.plannedFor : undefined,
+    folder: typeof value.folder === 'string' && value.folder.startsWith('/') ? value.folder.slice(0, 1000) : undefined,
     notes: text(value.notes),
     createdAt: typeof value.createdAt === 'number' ? value.createdAt : 0,
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
@@ -158,7 +163,7 @@ export function cleanChange(raw: unknown): ProjectChange | null {
   if (!merged) return null;
   const change: ProjectChange = {};
   for (const key of Object.keys(raw) as Array<keyof ProjectChange>) {
-    if (key in merged && (key as string) !== 'chats' && (key as string) !== 'id') (change as Record<string, unknown>)[key] = merged[key];
+    if (key in merged && !['chats', 'id', 'folder'].includes(key as string)) (change as Record<string, unknown>)[key] = merged[key];
   }
   return Object.keys(change).length > 0 ? change : null;
 }
@@ -227,7 +232,8 @@ export function sortProjects(projects: Project[]): Project[] {
 export function projectBrief(project: Project): string {
   const lines = [
     `Projekt: ${project.title} (${project.kind}, Status ${project.status})`,
-    project.codaLink ? `Coda-Zeile: ${project.codaLink}` : '',
+    project.codaRowId ? `Coda-Zeile: ${codaRowLink(project.codaRowId)}` : project.codaLink ? `Coda-Zeile: ${project.codaLink}` : '',
+    project.folder ? `Projektordner (Rohvideos, Fotos, Exporte – hier arbeiten): ${project.folder}` : '',
     project.codaRowId ? `Coda Row-ID: ${project.codaRowId} (Doc adITb5Jd06, Tabelle grid-Wp6zkn2zbe)` : '',
     ...project.driveLinks.map((link) => `Drive: ${link}`),
     project.metricoolLink ? `Metricool: ${project.metricoolLink}` : '',
@@ -258,6 +264,10 @@ export interface ProjectsApi {
   setToken(token: string | null): Promise<ProjectsSync>;
   /** Google Drive for desktop's folders on this Mac (My Drive, Shared drives). */
   driveFolders(): Promise<string[]>;
+  /** Makes the project's folder in ~/Projekte, once, and returns the projects. */
+  folder(id: string): Promise<Project[]>;
+  /** Shows the project's folder in macOS Finder. */
+  revealFolder(id: string): void;
   /** Remembers a Claude chat started for the project. */
   addChat(id: string, sessionId: string): Promise<Project[]>;
   /** A preview image (data URL) of a Drive file shared by link, or null. */

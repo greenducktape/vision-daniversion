@@ -3,6 +3,7 @@ import { Code2, Download, ExternalLink, FolderOpen, GitBranch, RefreshCw, Search
 import { sortRepos, type AppRepo } from '../../../shared/apps';
 import { timeAgo } from '../../../renderer/core/timeAgo';
 import { cloneApp, openApp, refreshApps, useApps } from './appsStore';
+import { ClaudeLogo } from '../../../renderer/components/ClaudeLogo';
 import './apps.css';
 
 function AppCard({ repo, busy }: { repo: AppRepo; busy: boolean }) {
@@ -35,12 +36,17 @@ function AppCard({ repo, busy }: { repo: AppRepo; busy: boolean }) {
           <ExternalLink size={14} strokeWidth={1.5} />
         </a>
         {local ? (
-          <button className="apps-open" onClick={() => openApp(local.path)} title={local.path}>
-            <FolderOpen size={14} strokeWidth={1.75} /> Open
-          </button>
+          <>
+            <button className="apps-btn" onClick={() => openApp(local.path)} title={`Show the files of ${local.path}`}>
+              <FolderOpen size={14} strokeWidth={1.75} /> Files
+            </button>
+            <button className="apps-btn apps-btn-primary" onClick={() => openApp(local.path, true)} title="Open the app with a new Claude chat in it">
+              <ClaudeLogo size={13} /> Chat
+            </button>
+          </>
         ) : (
-          <button className="pill-button" disabled={busy} onClick={() => void cloneApp(repo.name)} title="Download it to ~/Apps">
-            <Download size={14} strokeWidth={1.5} /> {busy ? 'Cloning…' : 'Clone'}
+          <button className="apps-btn" disabled={busy} onClick={() => void cloneApp(repo.name)} title="Download it to ~/Apps">
+            <Download size={14} strokeWidth={1.75} /> {busy ? 'Cloning…' : 'Clone'}
           </button>
         )}
       </div>

@@ -81,7 +81,7 @@ test('boards: FigJam-style tools, styles, sticky notes and undo, all saved to th
     await expect(stage).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await menu(page).getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Catppuccin Mocha' }).click();
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await expect(stage).toHaveCSS('background-color', 'rgb(17, 17, 27)');
     await expect.poll(() => strongestDot(page)).toBe('rgb(49, 50, 68)');
     await expect(page.getByRole('button', { name: 'Rectangle' })).toBeVisible();

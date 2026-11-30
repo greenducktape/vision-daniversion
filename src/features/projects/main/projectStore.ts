@@ -1,6 +1,6 @@
-import { app, ipcMain } from 'electron';
+import { app, ipcMain, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { IPC } from '../../../shared/ipc';
@@ -21,6 +21,8 @@ import { createJsonListStore } from '../../../main/jsonListStore';
 import { decryptSecret, encryptSecret } from '../../../main/secrets';
 import { logError } from '../../../main/log';
 import { CodaError, fetchBoardRows, updateRowCells } from './codaClient';
+import { projectFolderName } from '../../../shared/projectPlaces';
+import { projectsRoot } from '../../../main/finderFolders';
 
 const AUTO_SYNC_MS = 5 * 60_000;
 
@@ -87,6 +89,14 @@ function registerSync(): void {
   });
 }
 
+function isDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /** Google Drive for desktop's folders on this Mac (My Drive, Shared drives), where the post media live. */
 function driveFolders(): string[] {
   const root = join(homedir(), 'Library', 'CloudStorage');
@@ -142,6 +152,22 @@ export function registerProjects(): void {
   ipcMain.handle(IPC.projectsAddChat, (_event, id: unknown, sessionId: unknown) => {
     if (typeof id !== 'string' || typeof sessionId !== 'string') return load();
     return commit(addChat(load(), id, sessionId, Date.now()));
+  });
+
+  // One folder per project in ~/Projekte for its raw files, where Claude works too (Dani, 2026-11-30).
+  ipcMain.handle(IPC.projectsFolder, (_event, id: unknown) => {
+    const project = load().find((item) => item.id === id);
+    if (!project) return load();
+    if (project.folder && isDirectory(project.folder)) return load();
+    const root = projectsRoot();
+    const folder = join(root, projectFolderName(project.title, readdirSync(root)));
+    mkdirSync(folder, { recursive: true });
+    return commit(load().map((item) => (item.id === project.id ? { ...item, folder, updatedAt: Date.now() } : item)));
+  });
+
+  ipcMain.on(IPC.projectsRevealFolder, (_event, id: unknown) => {
+    const folder = load().find((item) => item.id === id)?.folder;
+    if (folder && isDirectory(folder)) void shell.openPath(folder);
   });
 
   ipcMain.handle(IPC.projectsRemove, (_event, id: unknown) => {

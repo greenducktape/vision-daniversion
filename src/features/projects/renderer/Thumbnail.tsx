@@ -24,11 +24,22 @@ export function useThumbnail(link: string | undefined): string | null {
 
 }
 
+/**
+ * The whole picture, never cropped (Dani, 2026-11-30: most posts are vertical, and a strip of them
+ * didn't say which post it was): contained in a 4:5 frame, a blurred copy fills the sides.
+ */
 export function Thumbnail({ project, className }: { project: Project; className: string }) {
   const url = useThumbnail(project.driveLinks[0]);
   return (
-    <span className={className} data-kind={project.kind} aria-hidden>
-      {url ? <img src={url} alt="" loading="lazy" draggable={false} /> : <KindIcon kind={project.kind} size={22} />}
+    <span className={`${className} thumb`} data-kind={project.kind} aria-hidden>
+      {url ? (
+        <>
+          <img className="thumb-fill" src={url} alt="" loading="lazy" draggable={false} />
+          <img className="thumb-main" src={url} alt="" loading="lazy" draggable={false} />
+        </>
+      ) : (
+        <KindIcon kind={project.kind} size={22} />
+      )}
     </span>
   );
 }

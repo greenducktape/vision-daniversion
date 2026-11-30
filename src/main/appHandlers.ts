@@ -14,7 +14,7 @@ function isDirectory(path: string): boolean {
   }
 }
 
-function bootStateFor(folder: string | null): BootState {
+function bootStateFor(folder: string | null, startView: string | null): BootState {
   const state = getAppState();
   const recentFolders = state.recentFolders.filter((item) => existsSync(item));
   if (recentFolders.length !== state.recentFolders.length) {
@@ -23,6 +23,7 @@ function bootStateFor(folder: string | null): BootState {
   }
   return {
     folder,
+    startView,
     folderExists: folder !== null && isDirectory(folder),
     recentFolders,
     layout: folder ? (state.layouts[folder] ?? null) : null,
@@ -40,7 +41,12 @@ export async function showOpenFolderDialog(): Promise<void> {
 }
 
 export function registerAppHandlers(): void {
-  ipcMain.handle(IPC.bootState, (event) => bootStateFor(windowContextFor(event.sender)?.folder ?? null));
+  ipcMain.handle(IPC.bootState, (event) => {
+    const context = windowContextFor(event.sender);
+    const startView = context?.startView ?? null;
+    if (context) context.startView = null;
+    return bootStateFor(context?.folder ?? null, startView);
+  });
 
   ipcMain.handle(IPC.openFolderDialog, () => showOpenFolderDialog());
 

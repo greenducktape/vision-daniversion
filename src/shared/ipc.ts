@@ -64,6 +64,8 @@ export interface FolderLayout {
 
 export interface BootState {
   folder: string | null;
+  /** The view to show first: Projects when VISION has just started (Dani, 2026-11-30), none after switching folders. */
+  startView: string | null;
   folderExists: boolean;
   recentFolders: string[];
   layout: FolderLayout | null;
@@ -100,6 +102,11 @@ export interface VisionApi {
     /** `here`: switch this window to the folder (unless it has unsaved files) instead of opening another window. */
     openFolder(path: string, options?: { here?: boolean }): Promise<Result<void>>;
     removeRecent(path: string): Promise<string[]>;
+    /** The Finder view's pinned folders. */
+    pinnedFolders(): Promise<string[]>;
+    setPinnedFolders(paths: string[]): Promise<string[]>;
+    /** Asks for a folder and pins it. */
+    pinFolderDialog(): Promise<string[]>;
     saveLayout(layout: FolderLayout): void;
     setDirtyFiles(paths: string[]): void;
     /** Light or dark for macOS's own parts (the frosted glass behind the menus, native menus), following the theme. */
@@ -255,6 +262,8 @@ export const IPC = {
   bootState: 'app:bootState',
   openFolderDialog: 'app:openFolderDialog',
   openFolder: 'app:openFolder',
+  // The Finder view's pins (src/main/finderFolders.ts).
+  pinnedFolders: 'app:pinnedFolders', setPinnedFolders: 'app:setPinnedFolders', pinFolderDialog: 'app:pinFolderDialog',
   removeRecent: 'app:removeRecent',
   saveLayout: 'app:saveLayout',
   setDirtyFiles: 'app:setDirtyFiles',

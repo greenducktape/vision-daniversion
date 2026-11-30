@@ -19,14 +19,14 @@ test('settings → colors: pick the accent and the neon around the chat box, tur
     expect(await page.evaluate(readVar, '--color-on-accent')).toBe('#1C1A19');
     await page.screenshot({ animations: 'disabled', path: 'test-results/settings-colors.png' });
 
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     const neon = page.locator('.composer .neon').first();
     await expect(neon).toBeVisible();
     await page.screenshot({ animations: 'disabled', path: 'test-results/composer-neon.png' });
 
     await menu(page).getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('radiogroup', { name: 'Neon around the chat box' }).getByRole('radio', { name: 'Off' }).click();
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await expect(neon).toBeHidden();
 
     await app.close();

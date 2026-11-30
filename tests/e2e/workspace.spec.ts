@@ -169,12 +169,13 @@ test('switches a conversation between chat and terminal', async () => {
   }
 });
 
-test('shows the Welcome screen when no folder is open', async () => {
+// Dani, 2026-11-30: no Welcome screen asking for a folder any more; ~/Projekte opens instead.
+test('opens the projects folder when no folder is open', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'vision-userdata-'));
   const { app, page } = await launch(userData);
   try {
-    await expect(page.getByRole('button', { name: 'Open Folder' })).toBeVisible({ timeout: 15_000 });
-    await page.screenshot({ animations: 'disabled', path: 'test-results/welcome.png' });
+    await expect(page.getByRole('complementary', { name: 'Menu' })).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => page.title()).toContain('vision-projekte-');
   } finally {
     await app.close();
   }
@@ -284,7 +285,7 @@ test('settings: the last item in the menu switches the terminal appearance', asy
     await tabs.last().click();
     await page.getByRole('radiogroup', { name: 'Terminal appearance' }).getByRole('radio', { name: 'Light' }).click();
     await page.screenshot({ animations: 'disabled', path: 'test-results/settings.png' });
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await page.getByRole('tab', { name: 'Terminal' }).click();
     await expect(page.locator('.terminal-host .xterm-viewport')).toHaveCSS('background-color', 'rgb(247, 246, 243)');
   } finally {
@@ -305,7 +306,7 @@ test('themes: switch to Catppuccin Mocha in Settings, and keep it after a restar
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(menu(page)).toHaveCSS('background-color', 'rgba(24, 24, 37, 0.18)');
     await page.screenshot({ animations: 'disabled', path: 'test-results/theme-mocha.png' });
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await page.getByRole('tab', { name: 'Terminal' }).click();
     await expect(page.locator('.terminal-host .xterm-viewport')).toHaveCSS('background-color', 'rgb(24, 24, 37)');
     await page.getByRole('treeitem', { name: /hello\.md/ }).click();
@@ -457,7 +458,7 @@ test('chat background: picked in Settings, drawn only beside the chat, gone when
       await page.keyboard.press('Meta+Backslash');
       await menu(page).getByRole('tab', { name: 'Settings' }).click();
       await page.getByRole('radiogroup', { name: 'Chat background' }).getByRole('radio', { name }).click();
-      await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+      await menu(page).getByRole('tab', { name: 'Finder' }).click();
       await page.keyboard.press('Meta+Backslash');
       await expect(backdrop).toHaveAttribute('data-backdrop', name.toLowerCase());
       await page.waitForTimeout(700);
@@ -479,7 +480,7 @@ test('chat background: picked in Settings, drawn only beside the chat, gone when
     await page.keyboard.press('Meta+Backslash');
     await menu(page).getByRole('tab', { name: 'Settings' }).click();
     await page.getByRole('radiogroup', { name: 'Chat background' }).getByRole('radio', { name: 'Off' }).click();
-    await menu(page).getByRole('tab', { name: 'Workspace' }).click();
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await expect(backdrop).toHaveCount(0);
   } finally {
     await app.close();

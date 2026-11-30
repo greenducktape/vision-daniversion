@@ -325,9 +325,14 @@
 /* Workspace's tabs in the sidebar's top row: plain icons, the open one on a soft gray square. */
 .ws-tabs {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 2px;
   margin-left: calc(-1 * var(--space-1));
+}
+
+.ws-close {
+  color: var(--color-text-muted);
 }
 
 .ws-tab {

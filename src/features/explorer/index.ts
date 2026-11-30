@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { Files } from 'lucide-react';
+import { Files, FolderOpen } from 'lucide-react';
 import type { Feature } from '../../renderer/core/feature';
 import { WorkspacePanel, WorkspaceTabStrip } from '../../renderer/components/WorkspacePanel';
 import { setRevealHandler } from '../../renderer/core/reveal';
@@ -7,14 +7,14 @@ import { ExplorerView, startCreate } from './renderer/ExplorerView';
 import { useFileSearch } from './renderer/FileSearch';
 import { revealPath, showFilesPanel } from './renderer/revealPath';
 import { fileSearchProvider } from './renderer/fileSearchProvider';
-import { FoldersMenu } from './renderer/FoldersMenu';
 
 setRevealHandler((path) => void revealPath(path));
 
 export const explorerFeature: Feature = {
   id: 'explorer',
   name: 'Explorer',
-  sidebarViews: [{ id: 'explorer', title: 'Workspace', icon: createElement(Files, { size: 16, strokeWidth: 1.5 }), component: WorkspacePanel, header: WorkspaceTabStrip, menuSection: FoldersMenu }],
+  // "Finder" (Dani, 2026-11-30): pinned folders on top (projects, Reels drafts, skills), the open folder's files below.
+  sidebarViews: [{ id: 'explorer', title: 'Finder', icon: createElement(FolderOpen, { size: 16, strokeWidth: 1.5 }), component: WorkspacePanel, header: WorkspaceTabStrip }],
   workspaceTabs: [{ id: 'files', title: 'Files', icon: createElement(Files, { size: 16, strokeWidth: 1.5 }), component: ExplorerView }],
   searchProviders: [fileSearchProvider],
   commands: [
