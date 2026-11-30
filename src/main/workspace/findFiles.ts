@@ -84,7 +84,7 @@ async function kindOf(path: string): Promise<LocatedPath | null> {
  * The file or folder a chat mention points at, inside `folder`: an absolute or `~/` path, a path from the folder,
  * or (Claude often writes just the name) the shallowest entry whose path ends with the mention.
  */
-export async function locatePath(folder: string, text: unknown): Promise<LocatedPath | null> {
+export async function locatePath(folder: string, text: unknown, walk = true): Promise<LocatedPath | null> {
   const mention = typeof text === 'string' ? fileMention(text) : null;
   if (!mention) return null;
   const trimmed = mention.length > 1 ? mention.replace(/\/+$/, '') : mention;
@@ -95,6 +95,7 @@ export async function locatePath(folder: string, text: unknown): Promise<Located
     const direct = await kindOf(fromFolder);
     if (direct) return direct;
   }
+  if (!walk) return null;
   const tail = `${sep}${expanded.replace(/^\.\//, '')}`;
   const wantsFolder = mention.endsWith('/');
   const found = await walkFiles(folder, (path, isDirectory) => path.endsWith(tail) && (isDirectory || !wantsFolder), 1);
@@ -103,9 +104,12 @@ export async function locatePath(folder: string, text: unknown): Promise<Located
 
 /** The first of `folders` that has the mention: the window's folder, then ~/Projekte, where project chats put their files. */
 export async function locateInFolders(folders: readonly string[], text: unknown): Promise<LocatedPath | null> {
-  for (const folder of folders) {
-    const found = await locatePath(folder, text);
-    if (found) return found;
+  // An exact path first everywhere (instant), then the slower search by name.
+  for (const walk of [false, true]) {
+    for (const folder of folders) {
+      const found = await locatePath(folder, text, walk);
+      if (found) return found;
+    }
   }
   return null;
 }

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { IDockviewPanelProps } from 'dockview-react';
 import { ChevronRight, Code, Eye, RotateCw } from 'lucide-react';
 import { isHtmlFile } from '../../../shared/htmlPreview';
-import { imageExtension, imageUrl } from '../../../shared/markdownImages';
+import { imageExtension, imageUrl, videoExtension } from '../../../shared/markdownImages';
 import { Markdown } from '../../../renderer/components/Markdown';
 import type { TabParams } from '../../../renderer/core/feature';
 import { startTreeDrag } from '../../../renderer/core/treeDrag';
@@ -101,8 +101,16 @@ function formatSize(bytes: number): string {
 }
 
 function EditorBody({ path, buffer, view, reloadToken }: { path: string; buffer: Buffer | undefined; view: View; reloadToken: number }) {
+  // Videos play right away, streamed and seekable, even from a project folder outside this one (Dani, 2026-11-30).
+  if (videoExtension(path)) {
+    return (
+      <div className="image-view">
+        <video src={imageUrl(path)} controls autoPlay preload="metadata" aria-label={baseName(path)} />
+      </div>
+    );
+  }
   if (!buffer || buffer.status === 'loading') return <Message title="Opening…" action={<div className="spinner" />} />;
-  if ((buffer.status === 'binary' || buffer.status === 'tooLarge') && imageExtension(path)) {
+  if ((buffer.status === 'binary' || buffer.status === 'tooLarge' || buffer.status === 'error') && imageExtension(path)) {
     return (
       <div className="image-view">
         {/* Dragging the picture drags the file itself: Google Docs, Finder and Drive can't open VISION's own image address (Dan, 2026-11-20). */}

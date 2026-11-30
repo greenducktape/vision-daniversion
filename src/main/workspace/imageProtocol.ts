@@ -4,6 +4,7 @@ import { IMAGE_SCHEME, imageExtension, videoExtension } from '../../shared/markd
 import { isInsideFolder } from '../paths';
 import { allWindowContexts } from '../windows';
 import { previewSchemePrivileges } from './previewProtocol';
+import { mayShow } from './quickLook';
 
 /** Must run before the app is ready. Registers the preview scheme too: Electron takes only one call. */
 export function registerImageScheme(): void {
@@ -21,7 +22,9 @@ export function registerImageProtocol(): void {
     }
     const allowed =
       (imageExtension(path) !== null || videoExtension(path) !== null) &&
-      allWindowContexts().some(({ folder }) => folder !== null && isInsideFolder(folder, path));
+      (allWindowContexts().some(({ folder }) => folder !== null && isInsideFolder(folder, path)) ||
+        // A project's video in ~/Projekte, opened from a chat in another folder (Dani, 2026-11-30).
+        mayShow(path));
     // The Range header lets video players seek without loading the whole file.
     return allowed ? net.fetch(pathToFileURL(path).toString(), { headers: request.headers }) : new Response(null, { status: 403 });
   });

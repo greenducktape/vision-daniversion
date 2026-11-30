@@ -1,7 +1,8 @@
 import type { DockviewApi, DockviewGroupPanel, IDockviewPanel } from 'dockview-react';
 import type { TabParams } from './feature';
 import { allDefaultPanels, findTabType, tabTypeForFile } from './featureIndex';
-import { baseName } from './workspaceStore';
+import { baseName, useWorkspace } from './workspaceStore';
+import { imageExtension, videoExtension } from '../../shared/markdownImages';
 
 let dockApi: DockviewApi | null = null;
 const readyListeners: Array<(api: DockviewApi) => void> = [];
@@ -63,6 +64,13 @@ export function openPageTab(id: string, tabType: string, title: string, params: 
 }
 
 export function openFile(path: string): void {
+  // A file outside the open folder can't be read in a tab: pictures and videos still play there, anything else shows in Quick Look.
+  const folder = useWorkspace.getState().folder;
+  const outside = !folder || (path !== folder && !path.startsWith(`${folder}/`));
+  if (outside && !imageExtension(path) && !videoExtension(path)) {
+    window.vision.quickLook.toggle(path);
+    return;
+  }
   const tabType = tabTypeForFile(path);
   if (tabType) openPageTab(fileTabId(path), tabType, baseName(path), { path });
 }

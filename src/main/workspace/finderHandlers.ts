@@ -1,5 +1,6 @@
 import { app, ipcMain, nativeImage, shell } from 'electron';
 import { IPC } from '../../shared/ipc';
+import { projectsRoot } from '../finderFolders';
 import { isInsideFolder } from '../paths';
 import { windowContextFor } from '../windows';
 
@@ -23,7 +24,9 @@ export function registerFinderHandlers(): void {
     if (!event.sender.isDestroyed()) event.sender.startDrag({ file: paths[0] as string, files: paths, icon });
   });
   ipcMain.on(IPC.revealInFinder, (event, value: unknown) => {
-    const paths = pathsInFolder(event, [value]);
+    // Also a project's folder in ~/Projekte, named in a chat that runs in another folder.
+    const inProjects = typeof value === 'string' && isInsideFolder(projectsRoot(), value) ? [value] : null;
+    const paths = pathsInFolder(event, [value]) ?? inProjects;
     if (paths) shell.showItemInFolder(paths[0] as string);
   });
 }

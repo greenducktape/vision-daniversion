@@ -111,14 +111,14 @@ async function locateMention(code: HTMLElement) {
 async function openMention(code: HTMLElement): Promise<void> {
   const outside = outsideFolder(mentionText(code));
   if (outside) {
-    window.vision.quickLook.toggle(outside);
+    openFile(outside);
     return;
   }
   const found = await locateMention(code);
   if (!found) return;
-  // Found in a project's folder in ~/Projekte rather than this one: Quick Look shows it from there.
-  if (outsideFolder(found.path)) window.vision.quickLook.toggle(found.path);
-  else if (found.isDirectory) revealInFiles(found.path);
+  // Found in a project's folder in ~/Projekte rather than this one: openFile plays it there or shows Quick Look.
+  if (found.isDirectory && !outsideFolder(found.path)) revealInFiles(found.path);
+  else if (found.isDirectory) window.vision.fs.revealInFinder(found.path);
   else openFile(found.path);
 }
 

@@ -12,7 +12,7 @@ let running = 0;
 const waiting: Array<() => void> = [];
 
 /** Files VISION may show: the user's own files and temporary output, never keys or app secrets. */
-function mayShow(path: unknown): path is string {
+export function mayShow(path: unknown): path is string {
   if (typeof path !== 'string' || !path.startsWith('/')) return false;
   const home = homedir();
   const secret = ['.ssh', '.gnupg', '.aws', join('Library', 'Keychains')].some((part) => isInsideFolder(join(home, part), path));
