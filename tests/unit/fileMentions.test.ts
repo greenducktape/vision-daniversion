@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fileMention } from '../../src/shared/fileMentions';
-import { locatePath } from '../../src/main/workspace/findFiles';
+import { locateInFolders, locatePath } from '../../src/main/workspace/findFiles';
 
 describe('fileMention', () => {
   it('accepts file names and paths, with spaces and emoji, and drops line numbers', () => {
@@ -50,5 +50,21 @@ describe('locatePath', () => {
     expect(await locatePath(folder, 'secret.md')).toBeNull();
     expect(await locatePath(folder, 'missing.html')).toBeNull();
     expect(await locatePath(folder, 42)).toBeNull();
+  });
+});
+
+// Dani, 2026-11-30: a project chat (run in another folder) named `Exporte/Teil1.mp4`; the chip was grey.
+describe('locateInFolders', () => {
+  const here = mkdtempSync(join(tmpdir(), 'vision-here-'));
+  const projekte = mkdtempSync(join(tmpdir(), 'vision-projekte-'));
+  mkdirSync(join(projekte, 'Interview President', 'Exporte'), { recursive: true });
+  writeFileSync(join(projekte, 'Interview President', 'Exporte', 'Teil1.mp4'), '');
+  writeFileSync(join(here, 'Teil1.mp4'), '');
+
+  it("looks in the window's folder first, then in the project folders", async () => {
+    const video = { path: join(projekte, 'Interview President', 'Exporte', 'Teil1.mp4'), isDirectory: false };
+    expect(await locateInFolders([here, projekte], 'Exporte/Teil1.mp4')).toEqual(video);
+    expect(await locateInFolders([here, projekte], 'Teil1.mp4')).toEqual({ path: join(here, 'Teil1.mp4'), isDirectory: false });
+    expect(await locateInFolders([here, projekte], 'Teil9.mp4')).toBeNull();
   });
 });

@@ -100,3 +100,12 @@ export async function locatePath(folder: string, text: unknown): Promise<Located
   const found = await walkFiles(folder, (path, isDirectory) => path.endsWith(tail) && (isDirectory || !wantsFolder), 1);
   return found.ok && found.value[0] ? kindOf(found.value[0]) : null;
 }
+
+/** The first of `folders` that has the mention: the window's folder, then ~/Projekte, where project chats put their files. */
+export async function locateInFolders(folders: readonly string[], text: unknown): Promise<LocatedPath | null> {
+  for (const folder of folders) {
+    const found = await locatePath(folder, text);
+    if (found) return found;
+  }
+  return null;
+}

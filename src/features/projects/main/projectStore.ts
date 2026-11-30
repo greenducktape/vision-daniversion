@@ -1,8 +1,8 @@
 import { app, ipcMain, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { IPC } from '../../../shared/ipc';
 import {
   addChat,
@@ -109,6 +109,32 @@ function driveFolders(): string[] {
   }
 }
 
+/** A new folder in ~/Projekte named after the project. */
+function makeProjectFolder(title: string): string {
+  const root = projectsRoot();
+  const folder = join(root, projectFolderName(title, readdirSync(root)));
+  mkdirSync(folder, { recursive: true });
+  return folder;
+}
+
+/**
+ * A renamed project's folder takes the new name ("New post" → "Interview Präsident"), until a
+ * chat has been told where it is; after that it stays, so the chat's paths keep working.
+ */
+function followTitle(project: Project, before: Project): Project {
+  if (project.title === before.title || !before.folder || project.chats.length > 0 || !isDirectory(before.folder)) return project;
+  const root = projectsRoot();
+  if (dirname(before.folder) !== root) return project;
+  const others = readdirSync(root).filter((name) => name !== basename(before.folder as string));
+  const folder = join(root, projectFolderName(project.title, others));
+  try {
+    if (folder !== before.folder) renameSync(before.folder, folder);
+    return { ...project, folder };
+  } catch {
+    return project;
+  }
+}
+
 export function registerProjects(): void {
   ipcMain.handle(IPC.projectsDriveFolders, () => driveFolders());
   const { load, commit } = projects;
@@ -128,7 +154,8 @@ export function registerProjects(): void {
       createdAt: now,
       updatedAt: now,
     };
-    return commit([...load(), project].slice(-MAX_PROJECTS));
+    // Its folder comes with it, ready for the raw videos and the exports (Dani, 2026-11-30).
+    return commit([...load(), { ...project, folder: makeProjectFolder(project.title) }].slice(-MAX_PROJECTS));
   });
 
   ipcMain.handle(IPC.projectsUpdate, async (_event, id: unknown, change: unknown) => {
@@ -146,7 +173,8 @@ export function registerProjects(): void {
       if (!key) throw new CodaError('Connect Coda first: this post lives on the Coda board.');
       await updateRowCells(key, project.codaRowId, cells);
     }
-    return commit(applyChange(load(), id, valid, Date.now()));
+    const updated = applyChange(load(), id, valid, Date.now());
+    return commit(project && valid.title ? updated.map((item) => (item.id === id ? followTitle(item, project) : item)) : updated);
   });
 
   ipcMain.handle(IPC.projectsAddChat, (_event, id: unknown, sessionId: unknown) => {
@@ -159,9 +187,7 @@ export function registerProjects(): void {
     const project = load().find((item) => item.id === id);
     if (!project) return load();
     if (project.folder && isDirectory(project.folder)) return load();
-    const root = projectsRoot();
-    const folder = join(root, projectFolderName(project.title, readdirSync(root)));
-    mkdirSync(folder, { recursive: true });
+    const folder = makeProjectFolder(project.title);
     return commit(load().map((item) => (item.id === project.id ? { ...item, folder, updatedAt: Date.now() } : item)));
   });
 

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, makeFixture, menu } from './helpers';
 
@@ -58,6 +59,27 @@ test('Projects: menu, a post with its links, the sidebar on the left', async () 
   expect(sidebarBox && sidebarBox.x < 400).toBe(true);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'workspace.png') });
   await app.close();
+});
+
+// Dani, 2026-11-30: a new post had no folder for its videos until "Create folder" was clicked.
+test('A new post gets its folder in ~/Projekte at once, named after its title', async () => {
+  const { userData } = makeFixture();
+  const projekte = realpathSync(mkdtempSync(join(tmpdir(), 'vision-projekte-')));
+  const { app, page } = await launch(userData, undefined, { VISION_PROJECTS_ROOT: projekte });
+  try {
+    await menu(page).getByRole('tab', { name: 'Projects' }).click();
+    await page.getByRole('button', { name: 'New post' }).click();
+    const detail = page.getByRole('complementary', { name: 'New post' });
+    await expect(detail.getByRole('button', { name: 'Show in Finder' })).toBeVisible();
+    expect(existsSync(join(projekte, 'New post'))).toBe(true);
+
+    await detail.getByRole('textbox', { name: 'Title' }).fill('Interview Gala');
+    await detail.getByRole('textbox', { name: 'Title' }).press('Tab');
+    await expect.poll(() => existsSync(join(projekte, 'Interview Gala'))).toBe(true);
+    expect(existsSync(join(projekte, 'New post'))).toBe(false);
+  } finally {
+    await app.close();
+  }
 });
 
 test('Projects with real posts (screenshots only)', async () => {

@@ -4,10 +4,11 @@ import { isInsideFolder } from '../paths';
 import { onWindowClosed, windowContextFor, type WindowContext } from '../windows';
 import { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, MAX_PASTED_VIDEO_BYTES, videoExtension } from '../../shared/markdownImages';
 import { createEntry, listDirectory, modifiedTimes, moveEntry, moveToTrash, readTextFile, renameEntry, saveImageNextTo, saveVideoNextTo, writeTextFile } from './fileSystem';
-import { findFiles, isFileExtension, locatePath, searchFolder } from './findFiles';
+import { findFiles, isFileExtension, locateInFolders, searchFolder } from './findFiles';
 import { registerFinderHandlers } from './finderHandlers';
 import { registerQuickLook } from './quickLook';
 import { registerShellRun } from './shellRun';
+import { projectsRoot } from '../finderFolders';
 import { FolderWatcher } from './watcher';
 
 const watchers = new Map<WindowContext, FolderWatcher>();
@@ -57,8 +58,9 @@ function registerReadHandlers(): void {
     return folder ? searchFolder(folder, query) : OUTSIDE;
   });
   ipcMain.handle(IPC.locate, (event, mention: unknown) => {
+    // Project chats run in the window's folder, but their files live in ~/Projekte (Dani, 2026-11-30).
     const folder = windowContextFor(event.sender)?.folder;
-    return folder ? locatePath(folder, mention) : null;
+    return locateInFolders(folder ? [folder, projectsRoot()] : [projectsRoot()], mention);
   });
   ipcMain.handle(IPC.modifiedTimes, (event, paths: unknown) =>
     Array.isArray(paths) && paths.length <= 1000 && guardPaths(event, paths) ? modifiedTimes(paths as string[]) : OUTSIDE,

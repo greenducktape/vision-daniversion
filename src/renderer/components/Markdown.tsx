@@ -115,8 +115,11 @@ async function openMention(code: HTMLElement): Promise<void> {
     return;
   }
   const found = await locateMention(code);
-  if (found?.isDirectory) revealInFiles(found.path);
-  else if (found) openFile(found.path);
+  if (!found) return;
+  // Found in a project's folder in ~/Projekte rather than this one: Quick Look shows it from there.
+  if (outsideFolder(found.path)) window.vision.quickLook.toggle(found.path);
+  else if (found.isDirectory) revealInFiles(found.path);
+  else openFile(found.path);
 }
 
 /**
