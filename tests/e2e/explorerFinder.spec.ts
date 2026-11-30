@@ -41,7 +41,7 @@ test('⌘-click picks several files to drag out together, and right-click reveal
     // Dragging the picture in an image tab drags the file itself, so Google Docs and Finder take it.
     writeFileSync(join(folder, 'dot.png'), Buffer.from(DOT_PNG, 'base64'));
     await page.getByRole('button', { name: 'Refresh' }).click();
-    await page.getByRole('treeitem', { name: /dot\.png/ }).click();
+    await page.getByRole('treeitem', { name: /dot\.png/ }).dblclick();
     const picture = page.locator('.image-view img');
     await expect(picture).toBeVisible({ timeout: 15_000 });
     await picture.dispatchEvent('dragstart');

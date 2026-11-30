@@ -11,6 +11,7 @@ import type { ProjectsApi } from './projects';
 import type { CommentsApi } from './comments';
 import { PROJECT_CHANNELS } from './projectChannels';
 import { APPS_CHANNELS, type AppsApi } from './apps';
+import { QUICK_LOOK_CHANNELS, type QuickLookApi } from './quickLook'; import { SHELL_RUN_CHANNELS, type ShellRunApi } from './shellRun';
 import type { Database } from './databases';
 import type { Page } from './pages';
 import type { AgentsApi, RoutinesApi } from './agentsIpc';
@@ -71,14 +72,8 @@ export interface BootState {
   layout: FolderLayout | null;
 }
 
-export interface FsChangeEvent {
-  path: string;
-  kind: 'add' | 'addDir' | 'change' | 'unlink' | 'unlinkDir';
-}
-
-export type PtyStartResult =
-  | { ok: true; id: number }
-  | { ok: false; reason: 'not-found' | 'no-folder' | 'spawn-failed'; message: string };
+export type { FsChangeEvent, PtyStartResult } from './ipcTypes';
+import type { FsChangeEvent, PtyStartResult } from './ipcTypes';
 
 export interface PtyDataEvent {
   id: number;
@@ -166,6 +161,8 @@ export interface VisionApi {
   projects: ProjectsApi;
   comments: CommentsApi;
   apps: AppsApi;
+  quickLook: QuickLookApi;
+  shell: ShellRunApi;
   todos: {
     list(): Promise<TodoItem[]>;
     /** Each returns the whole list after the change. */
@@ -328,6 +325,7 @@ export const IPC = {
   inboxChanged: 'inbox:changed',
   ...PROJECT_CHANNELS,
   ...APPS_CHANNELS,
+  ...QUICK_LOOK_CHANNELS, ...SHELL_RUN_CHANNELS,
   todosList: 'todos:list',
   todosAdd: 'todos:add',
   todosUpdate: 'todos:update',

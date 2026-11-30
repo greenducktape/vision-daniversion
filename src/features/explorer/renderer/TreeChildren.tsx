@@ -6,6 +6,7 @@ import { useWorkspace } from '../../../renderer/core/workspaceStore';
 import { startTreeDrag } from '../../../renderer/core/treeDrag';
 import { EntryIcon } from '../../../renderer/components/fileIcons';
 import { NameInput } from './NameInput';
+import { useFileThumb } from '../../../renderer/core/useFileThumb';
 import { createEntry, renameEntry, trashEntry } from './treeActions';
 import { useTree } from './treeStore';
 import './file-tree.css';
@@ -37,6 +38,9 @@ function TreeRow({ entry, depth, onContextMenu }: RowProps) {
   const { select, toggle, togglePicked, setEdit } = useTree.getState();
   const isRenaming = edit?.mode === 'rename' && edit.path === entry.path;
 
+  const thumb = useFileThumb(entry.isDirectory ? null : entry.path, 18);
+
+  // Like Finder (Dani, 2026-11-30): one click selects, a double click opens the file in a tab, space shows Quick Look.
   const activate = (event: MouseEvent) => {
     if (event.metaKey) {
       togglePicked(entry.path);
@@ -44,7 +48,6 @@ function TreeRow({ entry, depth, onContextMenu }: RowProps) {
     }
     select(entry.path);
     if (entry.isDirectory) toggle(entry.path);
-    else openFile(entry.path);
   };
 
   return (
@@ -66,6 +69,7 @@ function TreeRow({ entry, depth, onContextMenu }: RowProps) {
       }}
       style={{ paddingLeft: indent(depth), opacity: entry.isHidden ? 0.55 : 1 }}
       onClick={activate}
+      onDoubleClick={() => !entry.isDirectory && openFile(entry.path)}
       onContextMenu={(event) => {
         if (!useTree.getState().picked.includes(entry.path)) select(entry.path);
         onContextMenu(event, entry);
@@ -73,6 +77,10 @@ function TreeRow({ entry, depth, onContextMenu }: RowProps) {
       onKeyDown={(event) => {
         if (isRenaming) return;
         if (event.key === 'Enter') setEdit({ mode: 'rename', path: entry.path, name: entry.name });
+        if (event.key === ' ' && !entry.isDirectory) {
+          event.preventDefault();
+          window.vision.quickLook.toggle(entry.path);
+        }
         if (event.key === 'Backspace' && event.metaKey) void trashEntry(entry.path);
       }}
     >
@@ -89,7 +97,7 @@ function TreeRow({ entry, depth, onContextMenu }: RowProps) {
       </span>
       {/* Keyed so the folder icon swaps with a small turn when it opens or closes. */}
       <span key={isOpen ? 'open' : 'closed'} className="tree-icon" data-open={entry.isDirectory ? isOpen : undefined}>
-        <EntryIcon name={entry.name} isDirectory={entry.isDirectory} isOpen={isOpen} />
+        {thumb ? <img className="tree-thumb" src={thumb} alt="" draggable={false} /> : <EntryIcon name={entry.name} isDirectory={entry.isDirectory} isOpen={isOpen} />}
       </span>
       {isRenaming ? (
         <NameInput initial={entry.name} onSubmit={(name) => void renameEntry(entry.path, name)} onCancel={() => setEdit(null)} />

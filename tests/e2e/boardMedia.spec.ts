@@ -32,7 +32,7 @@ test('boards: pasted links become embeds and dropped videos play on the board', 
   writeFileSync(file, JSON.stringify({ type: 'excalidraw', version: 2, elements: [], appState: {}, files: {} }));
   const { app, page } = await launch(userData);
   try {
-    await page.getByRole('treeitem', { name: /media\.excalidraw/ }).click();
+    await page.getByRole('treeitem', { name: /media\.excalidraw/ }).dblclick();
     const canvas = page.locator('.board-canvas canvas.interactive');
     await expect(canvas).toBeVisible({ timeout: 15_000 });
     const box = await canvas.boundingBox();

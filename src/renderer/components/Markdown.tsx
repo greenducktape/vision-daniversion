@@ -7,6 +7,8 @@ import { openFile } from '../core/dockActions';
 import { revealInFiles } from '../core/reveal';
 import { COPY_FEEDBACK_MS } from './CopyButton';
 import { afterSingleClick, cancelSingleClick, FileLinkMenu, type FileLinkTarget } from './FileLinkMenu';
+import { addRunButtons, makeFileChip, mentionText } from './markdownExtras';
+import { useWorkspace } from '../core/workspaceStore';
 
 // Web links open in the browser (the main process routes new windows there); file links are caught in Markdown's onClick.
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
@@ -73,18 +75,31 @@ function addCopyButtons(root: HTMLElement): void {
 
 /** Inline code that names a file or folder (`outputs/page.html`, `outputs/images/`) becomes a button that opens or reveals it. */
 function markFileMentions(root: HTMLElement): void {
-  root.querySelectorAll(':not(pre) > code').forEach((code) => {
+  root.querySelectorAll<HTMLElement>(':not(pre) > code').forEach((code) => {
     if (code.classList.contains('file-mention') || !fileMention(code.textContent ?? '')) return;
     code.classList.add('file-mention');
     code.setAttribute('role', 'button');
     code.setAttribute('tabindex', '0');
-    code.setAttribute('title', 'Open (double-click for more)');
+    makeFileChip(code, resolveMention);
   });
+}
+
+/** A path outside the open folder (Downloads, a temp folder) can't open in a tab, but Quick Look shows it. */
+function outsideFolder(text: string): string | null {
+  const path = text.trim().replace(/(?::\d+(?:-\d+)?)$/, '');
+  if (!path.startsWith('/')) return null;
+  const folder = useWorkspace.getState().folder;
+  return path === folder || path.startsWith(`${folder}/`) ? null : path;
+}
+
+async function resolveMention(text: string): Promise<string | null> {
+  return outsideFolder(text) ?? (await window.vision.fs.locate(text))?.path ?? null;
 }
 
 /** Finds the mentioned file or folder; marks the mention when it isn't in the folder. */
 async function locateMention(code: HTMLElement) {
-  const found = await window.vision.fs.locate(code.textContent ?? '');
+  if (outsideFolder(mentionText(code))) return null;
+  const found = await window.vision.fs.locate(mentionText(code));
   if (!found) {
     code.dataset['missing'] = 'true';
     code.setAttribute('title', 'Not found in this folder');
@@ -94,6 +109,11 @@ async function locateMention(code: HTMLElement) {
 
 /** Opens the mentioned file in a tab, or shows the folder in the files panel. */
 async function openMention(code: HTMLElement): Promise<void> {
+  const outside = outsideFolder(mentionText(code));
+  if (outside) {
+    window.vision.quickLook.toggle(outside);
+    return;
+  }
   const found = await locateMention(code);
   if (found?.isDirectory) revealInFiles(found.path);
   else if (found) openFile(found.path);
@@ -112,6 +132,7 @@ export function Markdown({ text, className = '', baseDir }: { text: string; clas
     if (!ref.current) return;
     addCopyButtons(ref.current);
     if (baseDir) markFileMentions(ref.current);
+    addRunButtons(ref.current);
   }, [html, baseDir]);
   const openLocalLink = (event: MouseEvent<HTMLDivElement>) => {
     const mention = (event.target as Element).closest<HTMLElement>('code.file-mention');
@@ -129,7 +150,9 @@ export function Markdown({ text, className = '', baseDir }: { text: string; clas
     const mention = (event.target as Element).closest<HTMLElement>('code.file-mention');
     if (!mention || (event.key !== 'Enter' && event.key !== ' ')) return;
     event.preventDefault();
-    void openMention(mention);
+    // Space: Quick Look, like in Finder; Enter opens.
+    if (event.key === ' ') void resolveMention(mentionText(mention)).then((path) => path && window.vision.quickLook.toggle(path));
+    else void openMention(mention);
   };
   /** Double-click or right-click on a file name: Show in Files, Open, Reveal in Finder, Copy Path. */
   const showMentionMenu = (event: MouseEvent<HTMLDivElement>) => {

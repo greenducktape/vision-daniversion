@@ -78,7 +78,7 @@ test('Boards home: renaming a board open in a tab moves the tab with it; its edi
   const { app, page } = await launch(userData);
   try {
     await page.setViewportSize({ width: 1500, height: 950 });
-    await page.getByRole('treeitem', { name: /Plan\.excalidraw/ }).click();
+    await page.getByRole('treeitem', { name: /Plan\.excalidraw/ }).dblclick();
     await expect(page.locator('.board-canvas canvas.interactive')).toBeVisible({ timeout: 15_000 });
 
     await menu(page).getByRole('tab', { name: 'Boards' }).click();

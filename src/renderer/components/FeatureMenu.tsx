@@ -33,7 +33,13 @@ function MenuRow({ view, active, onSelect }: { view: SidebarView; active: boolea
 export function FeatureMenu() {
   const collapsed = useWorkspace((state) => state.menuCollapsed);
   const views = allSidebarViews();
-  const [activeView, selectView] = useActiveView(views);
+  const [activeView, pickView] = useActiveView(views);
+  // A view with a panel (Finder) shows it again when it was closed (Dani, 2026-11-30: "when I click on Finder nothing happens").
+  const selectView = (id: string) => {
+    pickView(id);
+    const workspace = useWorkspace.getState();
+    if (views.find((view) => view.id === id)?.component && workspace.sidebarCollapsed) workspace.toggleSidebar();
+  };
   const peek = usePeek(collapsed);
   const list = useRef<HTMLDivElement>(null);
   const label = collapsed ? 'Show menu' : 'Hide menu';

@@ -14,7 +14,7 @@ test('an HTML file opens as the real page, with its CSS and scripts, and reloads
   const { app, page } = await launch(userData);
   try {
     await page.getByRole('treeitem', { name: /site/ }).click();
-    await page.getByRole('treeitem', { name: /index\.html/ }).click();
+    await page.getByRole('treeitem', { name: /index\.html/ }).dblclick();
     const preview = page.frameLocator('iframe[title="Preview of index.html"]');
     await expect(preview.getByRole('heading', { name: 'Hello page' })).toHaveCSS('color', 'rgb(255, 0, 0)');
     await expect(preview.locator('#out')).toHaveText('script ran');

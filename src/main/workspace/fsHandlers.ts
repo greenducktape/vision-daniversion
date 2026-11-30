@@ -6,6 +6,8 @@ import { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, MAX_PASTED_VIDEO_BYTES, videoExtensi
 import { createEntry, listDirectory, modifiedTimes, moveEntry, moveToTrash, readTextFile, renameEntry, saveImageNextTo, saveVideoNextTo, writeTextFile } from './fileSystem';
 import { findFiles, isFileExtension, locatePath, searchFolder } from './findFiles';
 import { registerFinderHandlers } from './finderHandlers';
+import { registerQuickLook } from './quickLook';
+import { registerShellRun } from './shellRun';
 import { FolderWatcher } from './watcher';
 
 const watchers = new Map<WindowContext, FolderWatcher>();
@@ -126,6 +128,8 @@ export function registerFsHandlers(): void {
   registerWriteHandlers();
   registerDialogHandlers();
   registerFinderHandlers();
+  registerQuickLook();
+  registerShellRun();
   ipcMain.on(IPC.watch, (event, paths: unknown) => {
     if (!Array.isArray(paths)) return;
     const context = windowContextFor(event.sender);

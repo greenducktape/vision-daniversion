@@ -98,7 +98,7 @@ test('boards: a broken board file is shown as an error and never saved over', as
   writeFileSync(broken, '{oops');
   const { app, page } = await launch(userData);
   try {
-    await page.getByRole('treeitem', { name: /broken\.excalidraw/ }).click();
+    await page.getByRole('treeitem', { name: /broken\.excalidraw/ }).dblclick();
     await expect(page.getByText("This board can't be opened.")).toBeVisible({ timeout: 10_000 });
     expect(readFileSync(broken, 'utf8')).toBe('{oops');
   } finally {

@@ -293,3 +293,8 @@ Every page that fills the window uses the shared page frame in `styles.css`; nev
 - When run from inside VS Code, `ELECTRON_RUN_AS_NODE=1` is set and Electron starts as plain Node. The tests and `npm run dev` remove it; for any other Electron command, run `unset ELECTRON_RUN_AS_NODE` first.
 - Never touch `window.webContents` after a window closes (it throws); use `WindowContext.webContents`.
 - node-pty uses its prebuilt binary (no rebuild). `scripts/postinstall.mjs` makes its `spawn-helper` executable because npm blocks node-pty's own install script.
+
+## Finder tree, Quick Look and chat chips (Dani, 2026-11-30)
+- File tree works like Finder: one click selects (folders also unfold), double click opens the file in a tab, space toggles macOS Quick Look (`window.previewFile`, `src/main/workspace/quickLook.ts`). Photos, videos, PDFs and HTML show macOS's own thumbnail (`nativeImage.createThumbnailFromPath`, `core/useFileThumb.ts`); only files in the home folder, /tmp and /Volumes, never ~/.ssh, ~/.gnupg, ~/.aws or Keychains.
+- Picking Finder (or any view with a panel) in the menu reopens the panel when it was closed; the panel has its own close button.
+- In Claude's replies (`components/markdownExtras.ts`): file paths become small chips with just the name and a thumbnail (path on hover); paths outside the open folder open in Quick Look. Shell code blocks and one-line commands get a Run button (`shell:run`, the login shell in the open folder, 2 min limit), with the output under it. Runs only on Dani's click.

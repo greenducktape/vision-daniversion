@@ -85,3 +85,13 @@
     animation: none;
   }
 }
+
+/* A photo's, video's or PDF's own little picture instead of its icon. */
+.tree-thumb {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 0 0 0.5px var(--color-border);
+}

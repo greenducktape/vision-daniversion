@@ -74,6 +74,13 @@ const api: VisionApi = {
     folder: (id) => ipcRenderer.invoke(IPC.projectsFolder, id),
     revealFolder: (id) => ipcRenderer.send(IPC.projectsRevealFolder, id),
   },
+  shell: {
+    run: (command) => ipcRenderer.invoke(IPC.shellRun, command),
+  },
+  quickLook: {
+    thumbnail: (path, size) => ipcRenderer.invoke(IPC.quickLookThumbnail, path, size),
+    toggle: (path) => ipcRenderer.send(IPC.quickLookToggle, path),
+  },
   apps: {
     list: (force) => ipcRenderer.invoke(IPC.appsList, force),
     clone: (name) => ipcRenderer.invoke(IPC.appsClone, name),

@@ -52,7 +52,7 @@ test('opens a folder, edits and saves a file, and chats with Claude', async () =
     expect(copies[0]).toBe('<p class="quote">Hi</p>\n');
     expect(copies[1]).toBe('Paste this where the quote goes.\n\n<p class="quote">Hi</p>\n\nThat is all.');
 
-    await page.getByRole('treeitem', { name: /hello\.md/ }).click();
+    await page.getByRole('treeitem', { name: /hello\.md/ }).dblclick();
     await expect(page.locator('.markdown-document h1')).toHaveText('Hello', { timeout: 15_000 });
     await page.screenshot({ animations: 'disabled', path: 'test-results/markdown-preview.png' });
     await page.getByRole('button', { name: 'Edit' }).click();
@@ -85,7 +85,7 @@ test('shows images in a Markdown preview and saves pasted images next to the not
   writeFileSync(join(folder, 'pics.md'), '# Pics\n\n![](images/dot.png)\n\n![[dot two.png]]\n');
   const { app, page } = await launch(userData);
   try {
-    await page.getByRole('treeitem', { name: /pics\.md/ }).click();
+    await page.getByRole('treeitem', { name: /pics\.md/ }).dblclick();
     const images = page.locator('.markdown-document img');
     await expect(images).toHaveCount(2, { timeout: 15_000 });
     await expect.poll(() => images.evaluateAll((list) => list.map((img) => (img as HTMLImageElement).naturalWidth))).toEqual([1, 1]);
@@ -309,7 +309,7 @@ test('themes: switch to Catppuccin Mocha in Settings, and keep it after a restar
     await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await page.getByRole('tab', { name: 'Terminal' }).click();
     await expect(page.locator('.terminal-host .xterm-viewport')).toHaveCSS('background-color', 'rgb(24, 24, 37)');
-    await page.getByRole('treeitem', { name: /hello\.md/ }).click();
+    await page.getByRole('treeitem', { name: /hello\.md/ }).dblclick();
     await page.getByRole('button', { name: 'Edit' }).click();
     await expect(page.locator('.monaco-editor .monaco-editor-background').first()).toHaveCSS('background-color', 'rgb(30, 30, 46)', { timeout: 15_000 });
     await page.screenshot({ animations: 'disabled', path: 'test-results/theme-mocha-editor.png' });
