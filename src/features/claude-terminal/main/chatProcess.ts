@@ -1,8 +1,12 @@
 import { ipcMain, type WebContents } from 'electron';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { projectsRoot } from '../../../main/finderFolders';
 import { IPC } from '../../../shared/ipc';
 import {
   DEFAULT_EFFORT,
   DEFAULT_PERMISSION_MODE,
+  FREE_CHATS_FOLDER,
   isEffortLevel,
   isModelName,
   isSessionId,
@@ -10,6 +14,8 @@ import {
 } from '../../../shared/claudeChat';
 import { onWindowClosed, windowContextFor } from '../../../main/windows';
 import { isPermissionMode, startClaude, toClaudeMessage, type ClaudeRun } from '../../../main/claude/claudeProcess';
+import { findTranscript, folderOfTranscript } from '../../../main/claude/transcripts';
+import { isWorkFolder } from '../../../main/workspace/quickLook';
 
 export { toClaudeMessage };
 
@@ -21,10 +27,30 @@ interface ChatSession {
 const sessions = new Map<number, ChatSession>();
 let nextId = 1;
 
+/**
+ * Where the chat runs: a saved chat where it ran before (so it continues, Dani 2026-12-05: "where
+ * are my past chats?"), else the folder asked for (a project's), else the window's folder.
+ */
+async function chatFolder(owner: WebContents, record: Record<string, unknown>): Promise<string | null> {
+  const resume = record['resumeSessionId'];
+  if (isSessionId(resume)) {
+    const transcript = await findTranscript(resume, windowContextFor(owner)?.folder);
+    const ranIn = transcript ? await folderOfTranscript(transcript) : null;
+    if (isWorkFolder(ranIn)) return ranIn;
+  }
+  if (record['folder'] === FREE_CHATS_FOLDER) {
+    const free = join(projectsRoot(), 'Chats');
+    mkdirSync(free, { recursive: true });
+    return free;
+  }
+  if (isWorkFolder(record['folder'])) return record['folder'];
+  return windowContextFor(owner)?.folder ?? null;
+}
+
 async function startChat(owner: WebContents, options: unknown): Promise<ChatStartResult> {
-  const folder = windowContextFor(owner)?.folder;
-  if (!folder) return { ok: false, reason: 'no-folder', message: 'Open a folder first.' };
   const record = (options ?? {}) as Record<string, unknown>;
+  const folder = await chatFolder(owner, record);
+  if (!folder) return { ok: false, reason: 'no-folder', message: 'Open a folder first.' };
   const id = nextId++;
   const send = (channel: string, payload: object) => {
     if (!owner.isDestroyed()) owner.send(channel, payload);
@@ -43,7 +69,7 @@ async function startChat(owner: WebContents, options: unknown): Promise<ChatStar
   });
   if (!started.ok) return started;
   sessions.set(id, { run: started.run, owner });
-  return { ok: true, id };
+  return { ok: true, id, folder };
 }
 
 function ownedSession(sender: WebContents, id: unknown): ChatSession | undefined {

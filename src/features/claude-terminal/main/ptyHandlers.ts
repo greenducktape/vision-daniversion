@@ -5,6 +5,8 @@ import { isSessionId } from '../../../shared/claudeChat';
 import { locateClaude, NOT_FOUND_MESSAGE } from '../../../main/claude/claudeExecutable';
 import { onWindowClosed, windowContextFor } from '../../../main/windows';
 import { logError } from '../../../main/log';
+import { findTranscript, folderOfTranscript } from '../../../main/claude/transcripts';
+import { isWorkFolder } from '../../../main/workspace/quickLook';
 
 interface Session {
   pty: IPty;
@@ -20,7 +22,10 @@ function clampSize(value: unknown, fallback: number): number {
 
 /** Starts `claude` in a terminal; with a session id it continues that conversation. */
 async function startSession(owner: WebContents, cols: unknown, rows: unknown, resumeId: unknown): Promise<PtyStartResult> {
-  const folder = windowContextFor(owner)?.folder;
+  // A saved chat continues in the folder it ran in (a project's), like the chat view.
+  const transcript = isSessionId(resumeId) ? await findTranscript(resumeId, windowContextFor(owner)?.folder) : null;
+  const ranIn = transcript ? await folderOfTranscript(transcript) : null;
+  const folder = isWorkFolder(ranIn) ? ranIn : windowContextFor(owner)?.folder;
   if (!folder) return { ok: false, reason: 'no-folder', message: 'Open a folder first.' };
   const claude = await locateClaude();
   if (!claude) return { ok: false, reason: 'not-found', message: NOT_FOUND_MESSAGE };

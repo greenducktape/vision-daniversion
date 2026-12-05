@@ -73,6 +73,7 @@ const api: VisionApi = {
     addChat: (id, sessionId) => ipcRenderer.invoke(IPC.projectsAddChat, id, sessionId),
     folder: (id) => ipcRenderer.invoke(IPC.projectsFolder, id),
     revealFolder: (id) => ipcRenderer.send(IPC.projectsRevealFolder, id),
+    addToCoda: (id) => ipcRenderer.invoke(IPC.projectsAddToCoda, id),
   },
   shell: {
     run: (command) => ipcRenderer.invoke(IPC.shellRun, command),
@@ -176,6 +177,7 @@ const api: VisionApi = {
     onExit: (callback) => subscribe(IPC.chatExit, callback),
     list: () => ipcRenderer.invoke(IPC.chatList),
     history: (sessionId) => ipcRenderer.invoke(IPC.chatHistory, sessionId),
+    recent: () => ipcRenderer.invoke(IPC.chatRecent),
   },
 };
 

@@ -249,8 +249,10 @@ export interface VisionApi {
     onExit(callback: (message: ChatExitMessage) => void): Unsubscribe;
     /** Saved conversations for the open folder, newest first. */
     list(): Promise<PastConversation[]>;
-    /** A saved conversation's messages, as stream events. */
+    /** A saved conversation's messages, as stream events, wherever it ran. */
     history(sessionId: string): Promise<unknown[]>;
+    /** The latest chats in every folder (Dani, 2026-12-05: "list of recent chats"). */
+    recent(): Promise<PastConversation[]>;
   };
 }
 
@@ -317,7 +319,7 @@ export const IPC = {
   chatEvent: 'claude-chat:event',
   chatExit: 'claude-chat:exit',
   chatList: 'claude-chat:list',
-  chatHistory: 'claude-chat:history',
+  chatHistory: 'claude-chat:history', chatRecent: 'claude-chat:recent',
   inboxList: 'inbox:list',
   inboxAdd: 'inbox:add',
   inboxSetDone: 'inbox:setDone',

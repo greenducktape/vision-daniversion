@@ -162,7 +162,7 @@ test('switches a conversation between chat and terminal', async () => {
     await page.screenshot({ animations: 'disabled', path: 'test-results/terminal-light.png' });
     await page.getByRole('button', { name: 'Dark terminal' }).click();
     await expect(page.locator('.terminal-host .xterm-viewport')).toHaveCSS('background-color', 'rgb(28, 26, 25)');
-    await page.getByRole('tab', { name: 'Chat' }).click();
+    await page.getByRole('tab', { name: 'Chat', exact: true }).click();
     await expect(messageBox(page)).toBeEnabled({ timeout: 15_000 });
   } finally {
     await app.close();

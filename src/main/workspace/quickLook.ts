@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain, nativeImage } from 'electron';
-import { statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { realpathSync, statSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { IPC } from '../../shared/ipc';
 import { isInsideFolder } from '../paths';
@@ -11,17 +11,37 @@ const cache = new Map<string, string | null>();
 let running = 0;
 const waiting: Array<() => void> = [];
 
-/** Files VISION may show: the user's own files and temporary output, never keys or app secrets. */
-export function mayShow(path: unknown): path is string {
+/** macOS's per-user temp folder (/var/folders/…), where apps and tests leave output. */
+const TEMP = tmpdir();
+function realTemp(): string {
+  try {
+    return realpathSync(TEMP);
+  } catch {
+    return TEMP;
+  }
+}
+
+/** The user's own files and temporary output (existing), never keys or app secrets. */
+export function isUserPath(path: unknown): path is string {
   if (typeof path !== 'string' || !path.startsWith('/')) return false;
   const home = homedir();
-  const secret = ['.ssh', '.gnupg', '.aws', join('Library', 'Keychains')].some((part) => isInsideFolder(join(home, part), path));
-  const allowed = isInsideFolder(home, path) || isInsideFolder('/private/tmp', path) || isInsideFolder('/tmp', path) || isInsideFolder('/Volumes', path);
+  const secret = ['.ssh', '.gnupg', '.aws', '.claude', join('Library', 'Keychains')].some((part) => isInsideFolder(join(home, part), path));
+  const allowed = [home, '/private/tmp', '/tmp', '/Volumes', TEMP, realTemp()].some((root) => isInsideFolder(root, path));
   try {
-    return allowed && !secret && statSync(path).isFile();
+    return allowed && !secret && statSync(path) !== undefined;
   } catch {
     return false;
   }
+}
+
+/** Files VISION may show (Quick Look, thumbnails, the video player). */
+export function mayShow(path: unknown): path is string {
+  return isUserPath(path) && statSync(path).isFile();
+}
+
+/** A folder Claude may work in: one of the user's own, not their whole home. */
+export function isWorkFolder(path: unknown): path is string {
+  return isUserPath(path) && path !== homedir() && statSync(path).isDirectory();
 }
 
 async function slot<T>(work: () => Promise<T>): Promise<T> {

@@ -37,8 +37,7 @@ test('Projects: menu, a post with its links, the sidebar on the left', async () 
   await detail.getByRole('option', { name: 'Carousel' }).click();
   await expect(detail.getByRole('button', { name: 'Kind' })).toContainText('Carousel');
 
-  // The project's folder for raw files: made on the first click.
-  await detail.getByRole('button', { name: 'Create folder' }).click();
+  // The project's folder for raw files: made when a post still being worked on is opened (Dani, 2026-12-05).
   await expect(detail.getByRole('button', { name: 'Reel Erbach Saison-Momente' })).toBeVisible();
   await expect(detail.getByRole('button', { name: 'Show in Finder' })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'projects.png') });
@@ -77,6 +76,19 @@ test('A new post gets its folder in ~/Projekte at once, named after its title', 
     await detail.getByRole('textbox', { name: 'Title' }).press('Tab');
     await expect.poll(() => existsSync(join(projekte, 'Interview Gala'))).toBe(true);
     expect(existsSync(join(projekte, 'New post'))).toBe(false);
+
+    // Not on the Coda board yet: the caption says how it gets there (Dani, 2026-12-05).
+    const renamed = page.getByRole('complementary', { name: 'Interview Gala' });
+    await expect(renamed.getByRole('button', { name: 'Add to Coda board' })).toBeVisible();
+    await expect(renamed.getByText(/Not on the Coda board yet/)).toBeVisible();
+
+    // Its chat works in its folder, so its files land there.
+    await renamed.getByRole('button', { name: 'New chat' }).click();
+    const box = page.getByRole('textbox', { name: 'Message Claude' }).last();
+    await expect(box).toBeEnabled({ timeout: 15_000 });
+    await box.fill('where');
+    await box.press('Enter');
+    await expect(page.getByText(`I work in ${join(projekte, 'Interview Gala')}`)).toBeVisible({ timeout: 15_000 });
   } finally {
     await app.close();
   }

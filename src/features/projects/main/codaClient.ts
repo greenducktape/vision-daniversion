@@ -105,3 +105,25 @@ export async function updateRowCells(token: string, rowId: string, cells: CodaCe
   if (response.status === 401 || response.status === 403) throw new CodaError('Coda refused the change: the API token can only read. Make a token with write access.');
   if (!response.ok) throw new CodaError(`Coda did not take the change (${response.status}).`);
 }
+
+/** Puts a post made in VISION on the Coda board, with its caption ("Text für den Post"); returns the new row's id. */
+export async function insertRow(token: string, row: { title: string; status: string; caption: string; link: string }): Promise<string> {
+  const cells = [
+    { column: COLUMNS.title, value: row.title },
+    { column: COLUMNS.status, value: row.status },
+    { column: COLUMNS.caption, value: row.caption },
+    ...(row.link ? [{ column: COLUMNS.link, value: row.link }] : []),
+  ];
+  const response = await fetch(`${API}/docs/${CODA_DOC_ID}/tables/${CODA_TABLE_ID}/rows`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rows: [{ cells }] }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (response.status === 401 || response.status === 403) throw new CodaError('Coda refused the new row: the API token can only read. Make a token with write access.');
+  if (!response.ok) throw new CodaError(`Coda did not take the new row (${response.status}).`);
+  const body = (await response.json()) as { addedRowIds?: unknown };
+  const id = Array.isArray(body.addedRowIds) ? body.addedRowIds[0] : undefined;
+  if (typeof id !== 'string') throw new CodaError('Coda took the row but sent no id back. Press Sync in a minute.');
+  return id;
+}

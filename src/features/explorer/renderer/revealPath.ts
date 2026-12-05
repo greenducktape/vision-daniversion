@@ -14,7 +14,11 @@ export function showFilesPanel(): void {
 /** Opens the files panel, unfolds every folder down to `path`, selects it and scrolls it into view. */
 export async function revealPath(path: string): Promise<void> {
   const { folder } = useWorkspace.getState();
-  if (!folder || !path.startsWith(`${folder}/`)) return;
+  // Outside this window's folder (a project's file named in a chat): macOS Finder shows it instead (Dani, 2026-12-05).
+  if (!folder || !path.startsWith(`${folder}/`)) {
+    window.vision.fs.revealInFinder(path);
+    return;
+  }
   showFilesPanel();
 
   const parts = path.slice(folder.length + 1).split('/');

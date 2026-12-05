@@ -268,6 +268,8 @@ export interface ProjectsApi {
   folder(id: string): Promise<Project[]>;
   /** Shows the project's folder in macOS Finder. */
   revealFolder(id: string): void;
+  /** Puts a post made in VISION on the Coda board with its caption, and links them. */
+  addToCoda(id: string): Promise<Project[]>;
   /** Remembers a Claude chat started for the project. */
   addChat(id: string, sessionId: string): Promise<Project[]>;
   /** A preview image (data URL) of a Drive file shared by link, or null. */

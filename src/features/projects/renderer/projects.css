@@ -810,6 +810,16 @@
   background: var(--color-row-hover);
 }
 
+.projects-page .pill-button.pill-primary {
+  background: var(--color-accent);
+  box-shadow: none;
+  color: white;
+}
+
+.projects-page .pill-button.pill-primary:hover {
+  background: var(--color-accent-hover);
+}
+
 .proj-prop input[type='date'] {
   height: 30px;
   border-radius: 7px;

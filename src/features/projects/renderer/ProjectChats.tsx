@@ -9,7 +9,7 @@ import { timeAgo } from '../../../renderer/core/timeAgo';
 function useChatTitles(): Map<string, string> {
   const [titles, setTitles] = useState<Map<string, string>>(new Map());
   useEffect(() => {
-    void window.vision.chat.list().then((list) => setTitles(new Map(list.map((chat) => [chat.sessionId, chat.title]))), () => undefined);
+    void window.vision.chat.recent().then((list) => setTitles(new Map(list.map((chat) => [chat.sessionId, chat.title]))), () => undefined);
   }, []);
   return titles;
 }
@@ -22,7 +22,7 @@ export function ProjectChats({ project }: { project: Project }) {
   // The project's folder is made first, so Claude knows where the raw files go.
   const start = async () => {
     const withFolder = (await window.vision.projects.folder(project.id)).find((item) => item.id === project.id) ?? project;
-    openLinkedClaudeChat({ key: `project-${project.id}-${Date.now().toString(36)}`, title: project.title, prefill: `${projectBrief(withFolder)}\n\n`, onSessionId: remember });
+    openLinkedClaudeChat({ key: `project-${project.id}-${Date.now().toString(36)}`, title: project.title, prefill: `${projectBrief(withFolder)}\n\n`, folder: withFolder.folder, onSessionId: remember });
   };
   const chats = [...project.chats].reverse();
 

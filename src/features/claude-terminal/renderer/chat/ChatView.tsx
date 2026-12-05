@@ -19,8 +19,9 @@ import { isLastTextOfAnswer, textForDocument } from './copyText';
 const STICK_TO_BOTTOM_PX = 80;
 
 /** Empty tab: what you can do, and the folder's recent conversations to pick up again. */
-function EmptyState({ onOpen }: { onOpen: (sessionId: string) => void }) {
-  const folder = useWorkspace((state) => state.folder);
+function EmptyState({ onOpen, chatFolder }: { onOpen: (sessionId: string) => void; chatFolder: string | null }) {
+  const windowFolder = useWorkspace((state) => state.folder);
+  const folder = chatFolder ?? windowFolder;
   const [past, setPast] = useState<PastConversation[] | null>(null);
   useEffect(() => {
     void window.vision.chat.list().then(setPast);
@@ -49,8 +50,9 @@ function EmptyState({ onOpen }: { onOpen: (sessionId: string) => void }) {
   );
 }
 
-function Item({ item, state, lastOfAnswer }: { item: ChatItem; state: ChatState; lastOfAnswer: boolean }) {
-  const folder = useWorkspace((current) => current.folder);
+function Item({ item, state, lastOfAnswer, chatFolder }: { item: ChatItem; state: ChatState; lastOfAnswer: boolean; chatFolder: string | null }) {
+  const windowFolder = useWorkspace((current) => current.folder);
+  const folder = chatFolder ?? windowFolder;
   if (item.kind === 'user') {
     return (
       <div className="user-bubble enter">
@@ -114,10 +116,10 @@ export function ChatView({ chat, prefill }: { chat: ChatSession; prefill?: strin
       <ChatBackdrop />
       <div ref={scrollRef} onScroll={onScroll} onCopy={copyAsPlainText} className="reading-surface min-h-0 flex-1 overflow-y-auto">
         {state.items.length === 0 && state.phase !== 'starting' ? (
-          <EmptyState onOpen={(sessionId) => chat.open(sessionId)} />
+          <EmptyState onOpen={(sessionId) => chat.open(sessionId)} chatFolder={chat.folder} />
         ) : (
           <div className="chat-column">
-            {state.items.map((item, index) => <Item key={item.key} item={item} state={state} lastOfAnswer={isLastTextOfAnswer(state.items, index)} />)}
+            {state.items.map((item, index) => <Item key={item.key} item={item} state={state} lastOfAnswer={isLastTextOfAnswer(state.items, index)} chatFolder={chat.folder} />)}
           </div>
         )}
       </div>

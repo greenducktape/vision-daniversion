@@ -29,6 +29,9 @@ export const TITLE_REQUEST_ID = 'vision-title';
 /** The first message is enough to name a chat; longer text is cut before it is sent. */
 export const MAX_TITLE_SOURCE_CHARS = 2000;
 
+/** ChatStartOptions.folder for a free chat: Claude works in ~/Projekte/Chats (Dani, 2026-12-05: "Freie Chats"). */
+export const FREE_CHATS_FOLDER = 'vision:free-chats';
+
 export interface ChatStartOptions {
   /** Continue an earlier conversation. */
   resumeSessionId?: string;
@@ -36,6 +39,8 @@ export interface ChatStartOptions {
   /** A model alias or id from Claude's own list (e.g. "sonnet", "opus[1m]"). */
   model?: string;
   effort?: EffortLevel;
+  /** Where Claude works: a project's folder, the free chats' folder. The window's folder when left out. */
+  folder?: string;
 }
 
 /** Model names reach a command line: letters, digits and a few separators only. */
@@ -46,7 +51,7 @@ export function isModelName(value: unknown): value is string {
 }
 
 export type ChatStartResult =
-  | { ok: true; id: number }
+  | { ok: true; id: number; folder: string }
   | { ok: false; reason: 'not-found' | 'no-folder' | 'spawn-failed'; message: string };
 
 /** Image types Claude accepts, and its per-image size limit. */
@@ -95,6 +100,8 @@ export interface PastConversation {
   sessionId: string;
   title: string;
   updatedAt: number;
+  /** The folder the chat ran in (only in the list of recent chats across folders). */
+  folder?: string;
 }
 
 /** Session ids are UUIDs; anything else is rejected before it reaches a command line or path. */

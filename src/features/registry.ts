@@ -11,6 +11,7 @@ import { notionFeature } from './notion';
 import { projectsFeature } from './projects';
 import { appsFeature } from './apps';
 import { webFeature } from './web';
+import { chatsFeature } from './chats';
 
 /**
  * Renderer parts of every feature. Adding a feature = a new folder in src/features/
@@ -19,4 +20,4 @@ import { webFeature } from './web';
  * that matches a file wins, so the editor (matches everything) stays last.
  */
 // Dani's menu (2026-11-28): his posts first, then Coda and Metricool, his Apps (development), then the workspace tools. Dashboard, Content, Agents and Inbox are off the menu (their folders stay, so they can come back).
-export const features: Feature[] = [projectsFeature, webFeature, appsFeature, explorerFeature, todoFeature, boardFeature, notionFeature, claudeTerminalFeature, calendarFeature, focusFeature, settingsFeature, editorFeature];
+export const features: Feature[] = [projectsFeature, chatsFeature, webFeature, appsFeature, explorerFeature, todoFeature, boardFeature, notionFeature, claudeTerminalFeature, calendarFeature, focusFeature, settingsFeature, editorFeature];

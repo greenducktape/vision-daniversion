@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FRESH_EDIT_MS, addChat, cleanChange, driveFileId, extractLinks, guessKind, mergeCodaRows, normalizeProjects, sortProjects, type CodaRow, type Project } from '../../src/shared/projects';
 import { DANI_USER_ID, isAttachment, isThreadUri, parseRowThreads, readableText, threadTurn, type CommentThread } from '../../src/shared/comments';
-import { cellText, toCodaRow } from '../../src/features/projects/main/codaClient';
+import { cellText, insertRow, toCodaRow } from '../../src/features/projects/main/codaClient';
 
 const row = (change: Partial<CodaRow> = {}): CodaRow => ({
   rowId: 'i-1',
@@ -112,5 +112,25 @@ describe('helpers', () => {
   it('reads Coda cells', () => {
     expect(cellText(['a', { url: 'https://b' }])).toBe('a\nhttps://b');
     expect(toCodaRow({ id: 'i-9', name: 'Fallback', values: {} })?.title).toBe('Fallback');
+  });
+});
+
+// Dani, 2026-12-05: a post made in VISION goes onto the Coda board with its caption.
+describe('insertRow', () => {
+  it('sends title, status, caption and Drive link, and returns the new row id', async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const fake = async (url: string, init: { body: string }) => {
+      calls.push({ url, body: JSON.parse(init.body) });
+      return new Response(JSON.stringify({ requestId: 'r1', addedRowIds: ['i-new'] }), { status: 202 });
+    };
+    vi.stubGlobal('fetch', fake);
+    try {
+      const id = await insertRow('token', { title: 'Interview Gala', status: 'In Arbeit', caption: 'Was für ein Abend!', link: 'https://drive.google.com/x' });
+      expect(id).toBe('i-new');
+      expect(calls[0]?.url).toContain('/tables/grid-Wp6zkn2zbe/rows');
+      expect(JSON.stringify(calls[0]?.body)).toContain('"column":"c-VI-1c4G7ia","value":"Was für ein Abend!"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { hasPicture } from '../../shared/quickLook';
 import { commandText, isCommandLine, isShellBlock } from '../../shared/shellRun';
+import { startTreeDrag } from '../core/treeDrag';
 
 /**
  * Claude's replies made easier to use (Dani, 2026-11-30): file paths shrink to the file's name
@@ -27,10 +28,19 @@ export function makeFileChip(code: HTMLElement, resolve: (text: string) => Promi
   const full = code.textContent ?? '';
   code.dataset['mention'] = full;
   code.textContent = shortName(full);
-  code.title = `${full}\nClick to open · Space for Quick Look`;
-  if (!hasPicture(full)) return;
+  code.title = `${full}\nClick to open · Space for Quick Look · Drag it into another app`;
+  // Dragging the chip drags the file itself, e.g. a finished video into Drive or WhatsApp (Dani, 2026-12-05).
+  code.draggable = true;
+  code.addEventListener('dragstart', (event) => {
+    const path = code.dataset['path'];
+    if (!path) return;
+    event.preventDefault();
+    startTreeDrag([path]);
+  });
   void resolve(full).then(async (path) => {
-    const url = path ? await window.vision.quickLook.thumbnail(path, 40) : null;
+    if (path) code.dataset['path'] = path;
+    if (!path || !hasPicture(full)) return;
+    const url = await window.vision.quickLook.thumbnail(path, 40);
     if (!url || code.querySelector('img')) return;
     const img = document.createElement('img');
     img.className = 'mention-thumb';

@@ -28,10 +28,13 @@ export interface ChatSession {
   setEffort: (effort: EffortLevel) => void;
   /** Starts over in another saved conversation (or a new one with null). */
   open: (sessionId: string | null) => void;
+  /** The folder Claude runs in, once it started (a project's folder, or the window's). */
+  folder: string | null;
 }
 
 /** One chat tab's link to a `claude -p` stream-json process. */
-export function useChatSession(initialSessionId: string | null, initialMode: PermissionMode): ChatSession {
+export function useChatSession(initialSessionId: string | null, initialMode: PermissionMode, askedFolder?: string): ChatSession {
+  const [folder, setFolder] = useState<string | null>(null);
   const [state, dispatch] = useReducer(reduceChat, undefined, emptyChatState);
   const [mode, setModeState] = useState(initialMode);
   const [target, setTarget] = useState<{ sessionId: string | null }>({ sessionId: initialSessionId });
@@ -57,7 +60,7 @@ export function useChatSession(initialSessionId: string | null, initialMode: Per
     const start = async () => {
       dispatch({ type: 'replace', state: target.sessionId ? await loadHistory(target.sessionId) : emptyChatState() });
       if (cancelled) return;
-      const options = { permissionMode: modeRef.current, model: modelRef.current, effort: effortRef.current, ...(target.sessionId ? { resumeSessionId: target.sessionId } : {}) };
+      const options = { permissionMode: modeRef.current, model: modelRef.current, effort: effortRef.current, ...(target.sessionId ? { resumeSessionId: target.sessionId } : {}), ...(askedFolder ? { folder: askedFolder } : {}) };
       const result = await window.vision.chat.start(options);
       if (cancelled) {
         if (result.ok) window.vision.chat.stop(result.id);
@@ -68,6 +71,7 @@ export function useChatSession(initialSessionId: string | null, initialMode: Per
         return;
       }
       processId.current = result.id;
+      setFolder(result.folder);
       dispatch({ type: 'local/started' });
     };
     void start();
@@ -78,7 +82,7 @@ export function useChatSession(initialSessionId: string | null, initialMode: Per
       if (processId.current !== null) window.vision.chat.stop(processId.current);
       processId.current = null;
     };
-  }, [target, modeRef, modelRef, effortRef]);
+  }, [target, modeRef, modelRef, effortRef, askedFolder]);
 
   const sendRaw = useCallback((message: Parameters<typeof window.vision.chat.send>[1]) => {
     if (processId.current !== null) window.vision.chat.send(processId.current, message);
@@ -125,5 +129,6 @@ export function useChatSession(initialSessionId: string | null, initialMode: Per
       sendRaw({ kind: 'setEffort', effort: next });
     },
     open: (sessionId) => setTarget({ sessionId }),
+    folder,
   };
 }

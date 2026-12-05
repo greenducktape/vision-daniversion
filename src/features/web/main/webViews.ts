@@ -1,5 +1,8 @@
 import { app, session, shell, type WebContents } from 'electron';
+import { existsSync, mkdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { WEB_PARTITION, isAllowedWebPage } from '../../../shared/webPages';
+import { projectsRoot } from '../../../main/finderFolders';
 
 /**
  * Coda and Metricool open inside VISION in a <webview> (Dani, 2026-11-28: "have the coda board
@@ -48,10 +51,37 @@ function guardPermissions(): void {
   web.setDevicePermissionHandler(() => false);
 }
 
+/** A free number taken in `folder`: "Song.mp3", else "Song (2).mp3". */
+function freePath(folder: string, name: string): string {
+  const clean = basename(name).replace(/[/\\:]/g, ' ').trim() || 'Lied.mp3';
+  const dot = clean.lastIndexOf('.');
+  const [stem, ext] = dot > 0 ? [clean.slice(0, dot), clean.slice(dot)] : [clean, ''];
+  let path = join(folder, clean);
+  for (let number = 2; existsSync(path); number += 1) path = join(folder, `${stem} (${number})${ext}`);
+  return path;
+}
+
+/** Songs downloaded on Facebook Sound land in ~/Projekte/Lieder, a folder just for songs (Dani, 2026-12-05). */
+function routeSongDownloads(): void {
+  session.fromPartition(WEB_PARTITION).on('will-download', (_event, item, contents) => {
+    let host = '';
+    try {
+      host = new URL(contents?.getURL() ?? '').hostname;
+    } catch {
+      // No page: an ordinary download.
+    }
+    if (host !== 'facebook.com' && !host.endsWith('.facebook.com')) return;
+    const folder = join(projectsRoot(), 'Lieder');
+    mkdirSync(folder, { recursive: true });
+    item.setSavePath(freePath(folder, item.getFilename()));
+  });
+}
+
 export function registerWebViews(): void {
   app.whenReady().then(() => {
     session.fromPartition(WEB_PARTITION).setUserAgent(chromeUserAgent());
     guardPermissions();
+    routeSongDownloads();
   }).catch(() => undefined);
   app.on('web-contents-created', (_event, contents) => {
     // The web pages and the sign-in popups they open (same session) all follow the same rules for new windows.

@@ -13,6 +13,7 @@ export const PROJECT_CHANNELS = {
   projectsAddChat: 'projects:addChat',
   projectsFolder: 'projects:folder',
   projectsRevealFolder: 'projects:revealFolder',
+  projectsAddToCoda: 'projects:addToCoda',
   commentsRead: 'comments:read',
   commentsSignIn: 'comments:signIn',
   commentsCancelSignIn: 'comments:cancelSignIn',

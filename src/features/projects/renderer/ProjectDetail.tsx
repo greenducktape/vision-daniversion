@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CalendarClock, Copy, MessagesSquare, Trash2, X } from 'lucide-react';
 import { PROJECT_KINDS, PROJECT_STATUSES, isProjectStatus, isWebLink, type Project, type ProjectChange } from '../../../shared/projects';
 import { CODA_BOARD_URL, METRICOOL_PLANNER_URL, isAllowedWebPage } from '../../../shared/webPages';
@@ -41,6 +41,14 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
   const notes = useDraftField(project.notes, (next) => change({ notes: next }));
   const metricool = useDraftField(project.metricoolLink ?? '', (next) => change({ metricoolLink: next.trim() }));
   const turn = turnLabel(project.status);
+  // Posts from the Coda board get their folder too, once you open one that is still being worked on (Dani, 2026-12-05).
+  const needsFolder = !project.folder && project.status !== 'Posted' && project.status !== 'Canceled';
+  const asked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!needsFolder || asked.current === project.id) return;
+    asked.current = project.id;
+    run(window.vision.projects.folder(project.id));
+  });
 
   const remove = () => {
     if (window.confirm(`Delete "${project.title}" from VISION? Coda, Drive and Metricool stay as they are.`)) {
@@ -89,6 +97,11 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
           <button className="pill-button" onClick={() => openInWebView('coda', project.codaRowId ? codaRowLink(project.codaRowId) : CODA_BOARD_URL)}>
             {project.codaRowId ? 'Open row in Coda' : 'Open board'}
           </button>
+          {!project.codaRowId && (
+            <button className="pill-button pill-primary" onClick={() => run(window.vision.projects.addToCoda(project.id))} title="Adds a row with the title, status, Drive link and caption">
+              Add to Coda board
+            </button>
+          )}
         </LinkRow>
         <DriveLinks project={project} change={change} />
         <FolderLink project={project} run={run} />
@@ -117,6 +130,18 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
       </div>
 
       <section className="proj-box">
+      <div className="proj-section-head">
+        <span className="section-label">Caption</span>
+        <span className="flex-1" />
+        <button className="icon-button" title="Copy caption" aria-label="Copy caption" onClick={() => void navigator.clipboard.writeText(caption.value)}><Copy size={13} strokeWidth={1.5} /></button>
+      </div>
+      <textarea className="proj-text" rows={8} value={caption.value} placeholder="Text für den Post" onChange={(event) => caption.onChange(event.target.value)} onBlur={caption.onBlur} />
+      <p className="caption proj-hint">
+        {project.codaRowId ? 'Saved to the Coda board ("Text für den Post") when you leave the box.' : 'Not on the Coda board yet: "Add to Coda board" above sends the post with this caption.'}
+      </p>
+      </section>
+
+      <section className="proj-box">
         <ProjectComments project={project} />
       </section>
 
@@ -124,15 +149,6 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
         <ProjectChats project={project} />
       </section>
 
-      <section className="proj-box">
-      <div className="proj-section-head">
-        <span className="section-label">Caption</span>
-        <span className="flex-1" />
-        <button className="icon-button" title="Copy caption" aria-label="Copy caption" onClick={() => void navigator.clipboard.writeText(caption.value)}><Copy size={13} strokeWidth={1.5} /></button>
-      </div>
-      <textarea className="proj-text" rows={8} value={caption.value} placeholder="Text für den Post" onChange={(event) => caption.onChange(event.target.value)} onBlur={caption.onBlur} />
-      {project.codaRowId && <p className="caption proj-hint">Saved to the Coda board ("Text für den Post") when you leave the box.</p>}
-      </section>
 
       <section className="proj-box">
         <div className="proj-section-head"><span className="section-label">Notes</span></div>

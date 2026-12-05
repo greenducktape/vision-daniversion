@@ -20,7 +20,7 @@ import { createDocumentStore } from '../../../main/documentStore';
 import { createJsonListStore } from '../../../main/jsonListStore';
 import { decryptSecret, encryptSecret } from '../../../main/secrets';
 import { logError } from '../../../main/log';
-import { CodaError, fetchBoardRows, updateRowCells } from './codaClient';
+import { CodaError, fetchBoardRows, insertRow, updateRowCells } from './codaClient';
 import { projectFolderName } from '../../../shared/projectPlaces';
 import { projectsRoot } from '../../../main/finderFolders';
 
@@ -189,6 +189,16 @@ export function registerProjects(): void {
     if (project.folder && isDirectory(project.folder)) return load();
     const folder = makeProjectFolder(project.title);
     return commit(load().map((item) => (item.id === project.id ? { ...item, folder, updatedAt: Date.now() } : item)));
+  });
+
+  // Dani, 2026-12-05: a post made here has to reach the board, its caption above all.
+  ipcMain.handle(IPC.projectsAddToCoda, async (_event, id: unknown) => {
+    const project = load().find((item) => item.id === id);
+    if (!project || project.codaRowId) return load();
+    const key = token();
+    if (!key) throw new CodaError('Connect Coda first (Sync → Connect).');
+    const rowId = await insertRow(key, { title: project.title, status: project.status, caption: project.caption, link: project.driveLinks[0] ?? '' });
+    return commit(load().map((item) => (item.id === project.id ? { ...item, codaRowId: rowId, updatedAt: Date.now() } : item)));
   });
 
   ipcMain.on(IPC.projectsRevealFolder, (_event, id: unknown) => {
