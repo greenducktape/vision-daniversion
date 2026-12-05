@@ -1,6 +1,6 @@
 import { net, protocol } from 'electron';
 import { pathToFileURL } from 'node:url';
-import { IMAGE_SCHEME, imageExtension, videoExtension } from '../../shared/markdownImages';
+import { IMAGE_SCHEME, audioExtension, imageExtension, videoExtension } from '../../shared/markdownImages';
 import { isInsideFolder } from '../paths';
 import { allWindowContexts } from '../windows';
 import { previewSchemePrivileges } from './previewProtocol';
@@ -21,7 +21,7 @@ export function registerImageProtocol(): void {
       return new Response(null, { status: 400 });
     }
     const allowed =
-      (imageExtension(path) !== null || videoExtension(path) !== null) &&
+      (imageExtension(path) !== null || videoExtension(path) !== null || audioExtension(path) !== null) &&
       (allWindowContexts().some(({ folder }) => folder !== null && isInsideFolder(folder, path)) ||
         // A project's video in ~/Projekte, opened from a chat in another folder (Dani, 2026-11-30).
         mayShow(path));

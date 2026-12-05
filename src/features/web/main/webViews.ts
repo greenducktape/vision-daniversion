@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { WEB_PARTITION, isAllowedWebPage } from '../../../shared/webPages';
 import { projectsRoot } from '../../../main/finderFolders';
+import { registerSongs, trackSongDownload } from './songs';
 
 /**
  * Coda and Metricool open inside VISION in a <webview> (Dani, 2026-11-28: "have the coda board
@@ -74,10 +75,12 @@ function routeSongDownloads(): void {
     const folder = join(projectsRoot(), 'Lieder');
     mkdirSync(folder, { recursive: true });
     item.setSavePath(freePath(folder, item.getFilename()));
+    trackSongDownload(item);
   });
 }
 
 export function registerWebViews(): void {
+  registerSongs();
   app.whenReady().then(() => {
     session.fromPartition(WEB_PARTITION).setUserAgent(chromeUserAgent());
     guardPermissions();

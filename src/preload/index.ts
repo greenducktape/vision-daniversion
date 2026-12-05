@@ -170,6 +170,10 @@ const api: VisionApi = {
     runNow: (id) => ipcRenderer.invoke(IPC.routinesRunNow, id),
     onChange: (callback) => subscribe(IPC.routinesChanged, callback),
   },
+  songs: {
+    list: () => ipcRenderer.invoke(IPC.songsList),
+    onDownload: (callback) => subscribe(IPC.songsDownload, callback),
+  },
   setup: {
     connectors: (fresh) => ipcRenderer.invoke(IPC.setupConnectors, fresh),
     skills: () => ipcRenderer.invoke(IPC.setupSkills),

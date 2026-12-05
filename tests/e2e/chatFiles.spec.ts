@@ -60,7 +60,7 @@ test('a refused tool says why on its row; files, images and folders named in the
 
     // Same menu on the tool row's file name.
     await page.locator('.tool-row').getByRole('button', { name: 'idea.txt' }).dblclick();
-    await expect(page.getByRole('menuitem', { name: 'Reveal in Finder' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Show in Finder' })).toBeVisible();
     await page.keyboard.press('Escape');
   } finally {
     await app.close();

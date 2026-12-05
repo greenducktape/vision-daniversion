@@ -77,3 +77,113 @@
     opacity: 0.5;
   }
 }
+
+/* Sound page: facebook.com/sound beside the songs in ~/Projekte/Lieder (Dani, 2026-12-05). */
+.sound-page {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.songs-panel {
+  display: flex;
+  width: 280px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-left: 1px solid var(--color-border);
+  background: var(--color-card);
+  overflow-y: auto;
+}
+
+.songs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.songs-list,
+.songs-downloads {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.songs-row {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 4px;
+  border-radius: 8px;
+  cursor: grab;
+}
+
+.songs-row:hover,
+.songs-playing {
+  background: var(--color-row-hover);
+}
+
+.songs-name {
+  min-width: 0;
+  flex: 1;
+}
+
+.songs-reveal {
+  opacity: 0;
+}
+
+.songs-row:hover .songs-reveal {
+  opacity: 1;
+}
+
+.songs-download {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-row-hover);
+}
+
+.songs-download .truncate {
+  min-width: 0;
+  flex: 1;
+}
+
+.songs-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--color-accent, #2f80ed);
+  transition: width 0.2s ease;
+}
+
+.songs-done svg { color: #2f9e44; }
+.songs-failed svg { color: #e03131; }
+
+.songs-pulse {
+  animation: songs-pulse 1s ease-in-out infinite;
+}
+
+@keyframes songs-pulse {
+  50% { opacity: 0.3; transform: translateY(2px); }
+}
+
+.songs-search {
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+
+.songs-empty {
+  padding: var(--space-2) 0;
+}

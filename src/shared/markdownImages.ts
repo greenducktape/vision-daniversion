@@ -27,6 +27,11 @@ export function videoExtension(path: string): string | null {
   return extensionIn(path, VIDEO_EXTENSIONS);
 }
 
+/** Songs on the Sound page (Dani, 2026-12-05). */
+export function audioExtension(path: string): string | null {
+  return extensionIn(path, ['mp3', 'm4a', 'wav', 'aac', 'ogg', 'flac']);
+}
+
 function extensionIn(path: string, extensions: readonly string[]): string | null {
   const ext = path.split('.').pop()?.toLowerCase() ?? '';
   return path.includes('.') && extensions.includes(ext) ? ext : null;

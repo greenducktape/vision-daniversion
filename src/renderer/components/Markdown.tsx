@@ -157,7 +157,7 @@ export function Markdown({ text, className = '', baseDir }: { text: string; clas
     if (event.key === ' ') void resolveMention(mentionText(mention)).then((path) => path && window.vision.quickLook.toggle(path));
     else void openMention(mention);
   };
-  /** Double-click or right-click on a file name: Show in Files, Open, Reveal in Finder, Copy Path. */
+  /** Double-click or right-click on a file name: Show in Finder, Open, Show in Files (this folder only), Copy Path. */
   const showMentionMenu = (event: MouseEvent<HTMLDivElement>) => {
     const mention = (event.target as Element).closest<HTMLElement>('code.file-mention');
     if (!mention) return;
@@ -166,6 +166,12 @@ export function Markdown({ text, className = '', baseDir }: { text: string; clas
     // A double-click would otherwise also select the word under it.
     window.getSelection()?.removeAllRanges();
     const { clientX: x, clientY: y } = event;
+    // A file outside this folder (a video in ~/Projekte…) has no entry here, but still gets the menu (Dani, 2026-12-05).
+    const outside = outsideFolder(mentionText(mention));
+    if (outside) {
+      setMenu({ path: outside, isDirectory: !/\.[a-z0-9]{1,5}$/i.test(outside), x, y });
+      return;
+    }
     void locateMention(mention).then((found) => found && setMenu({ ...found, x, y }));
   };
   return (

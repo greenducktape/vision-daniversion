@@ -102,3 +102,14 @@ describe('video chats', () => {
     expect(videoPostTitle('a'.repeat(10) + ' ' + 'b'.repeat(30) + ' ' + 'c'.repeat(40)).endsWith('…')).toBe(true);
   });
 });
+
+import { isSong, songTitle } from '../../src/shared/songs';
+
+describe('songs', () => {
+  it('knows song files and names them without the extension', () => {
+    expect(isSong('Summer Vibes.mp3')).toBe(true);
+    expect(isSong('notes.txt')).toBe(false);
+    expect(isSong('.DS_Store')).toBe(false);
+    expect(songTitle('Upbeat_Summer.m4a')).toBe('Upbeat Summer');
+  });
+});

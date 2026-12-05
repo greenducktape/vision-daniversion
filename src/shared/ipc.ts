@@ -11,6 +11,7 @@ import type { ProjectsApi } from './projects';
 import type { CommentsApi } from './comments';
 import { PROJECT_CHANNELS } from './projectChannels';
 import { SETUP_CHANNELS, type SetupApi } from './claudeSetup';
+import { SONG_CHANNELS, type SongsApi } from './songs';
 import { APPS_CHANNELS, type AppsApi } from './apps';
 import { QUICK_LOOK_CHANNELS, type QuickLookApi } from './quickLook'; import { SHELL_RUN_CHANNELS, type ShellRunApi } from './shellRun';
 import type { Database } from './databases';
@@ -161,6 +162,7 @@ export interface VisionApi {
   };
   projects: ProjectsApi;
   setup: SetupApi;
+  songs: SongsApi;
   comments: CommentsApi;
   apps: AppsApi;
   quickLook: QuickLookApi;
@@ -317,6 +319,7 @@ export const IPC = {
   inboxChanged: 'inbox:changed',
   ...PROJECT_CHANNELS,
   ...SETUP_CHANNELS,
+  ...SONG_CHANNELS,
   ...APPS_CHANNELS,
   ...QUICK_LOOK_CHANNELS, ...SHELL_RUN_CHANNELS,
   todosList: 'todos:list',
