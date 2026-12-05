@@ -1,0 +1,122 @@
+/* Claude-Setup page (Dani, 2026-12-05). */
+.setup-page {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--space-8) clamp(var(--space-4), 5vw, var(--space-12)) var(--space-12);
+  background: var(--color-card);
+}
+
+.setup-title {
+  margin: 0 0 var(--space-4);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.setup-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.setup-tabs button {
+  padding: 6px var(--space-3);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--color-text-muted);
+}
+
+.setup-tabs button.active {
+  border-bottom-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.setup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.setup-bar p {
+  flex: 1;
+  min-width: 240px;
+  margin: 0;
+}
+
+.setup-page h2 {
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.setup-list {
+  display: flex;
+  max-width: 720px;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-row {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 8px;
+}
+
+.setup-row:hover {
+  background: var(--color-row-hover);
+}
+
+.setup-name {
+  min-width: 0;
+  flex: 1;
+  font-weight: 500;
+}
+
+.setup-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+}
+
+.setup-dot.setup-connected { background: #2f9e44; }
+.setup-dot.setup-auth { background: #e8890c; }
+.setup-dot.setup-failed { background: #e03131; }
+
+.setup-status {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.setup-status.setup-auth { color: #c2410c; }
+.setup-status.setup-failed { color: #c92a2a; }
+
+.setup-skill {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.setup-skill-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.setup-desc {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.setup-hint {
+  padding: var(--space-2) 0;
+}

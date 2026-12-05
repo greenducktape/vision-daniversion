@@ -1,8 +1,8 @@
 import { app, ipcMain, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readdirSync, renameSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { IPC } from '../../../shared/ipc';
 import {
   addChat,
@@ -21,8 +21,7 @@ import { createJsonListStore } from '../../../main/jsonListStore';
 import { decryptSecret, encryptSecret } from '../../../main/secrets';
 import { logError } from '../../../main/log';
 import { CodaError, fetchBoardRows, insertRow, updateRowCells } from './codaClient';
-import { projectFolderName } from '../../../shared/projectPlaces';
-import { projectsRoot } from '../../../main/finderFolders';
+import { ensurePostFolders, followTitle, isDirectory, listPostFiles, makePostFolder } from './postFolders';
 
 const AUTO_SYNC_MS = 5 * 60_000;
 
@@ -60,7 +59,8 @@ async function syncFromCoda(): Promise<ProjectsSync> {
   try {
     const ignored = new Set(settings.get().ignoredRows ?? []);
     const rows = (await fetchBoardRows(key)).filter((row) => !ignored.has(row.rowId));
-    projects.commit(mergeCodaRows(projects.load(), rows, Date.now(), randomUUID));
+    const merged = mergeCodaRows(projects.load(), rows, Date.now(), randomUUID);
+    projects.commit(ensurePostFolders(merged) ?? merged);
     saveSettings({ lastSync: Date.now(), lastError: undefined });
   } catch (error) {
     if (!(error instanceof CodaError)) logError('Coda sync failed', error);
@@ -89,13 +89,6 @@ function registerSync(): void {
   });
 }
 
-function isDirectory(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 /** Google Drive for desktop's folders on this Mac (My Drive, Shared drives), where the post media live. */
 function driveFolders(): string[] {
@@ -106,32 +99,6 @@ function driveFolders(): string[] {
       .flatMap((name) => readdirSync(join(root, name)).filter((child) => !child.startsWith('.')).map((child) => join(root, name, child)));
   } catch {
     return [];
-  }
-}
-
-/** A new folder in ~/Projekte named after the project. */
-function makeProjectFolder(title: string): string {
-  const root = projectsRoot();
-  const folder = join(root, projectFolderName(title, readdirSync(root)));
-  mkdirSync(folder, { recursive: true });
-  return folder;
-}
-
-/**
- * A renamed project's folder takes the new name ("New post" → "Interview Präsident"), until a
- * chat has been told where it is; after that it stays, so the chat's paths keep working.
- */
-function followTitle(project: Project, before: Project): Project {
-  if (project.title === before.title || !before.folder || project.chats.length > 0 || !isDirectory(before.folder)) return project;
-  const root = projectsRoot();
-  if (dirname(before.folder) !== root) return project;
-  const others = readdirSync(root).filter((name) => name !== basename(before.folder as string));
-  const folder = join(root, projectFolderName(project.title, others));
-  try {
-    if (folder !== before.folder) renameSync(before.folder, folder);
-    return { ...project, folder };
-  } catch {
-    return project;
   }
 }
 
@@ -155,7 +122,7 @@ export function registerProjects(): void {
       updatedAt: now,
     };
     // Its folder comes with it, ready for the raw videos and the exports (Dani, 2026-11-30).
-    return commit([...load(), { ...project, folder: makeProjectFolder(project.title) }].slice(-MAX_PROJECTS));
+    return commit([...load(), { ...project, folder: makePostFolder(project) }].slice(-MAX_PROJECTS));
   });
 
   ipcMain.handle(IPC.projectsUpdate, async (_event, id: unknown, change: unknown) => {
@@ -187,7 +154,7 @@ export function registerProjects(): void {
     const project = load().find((item) => item.id === id);
     if (!project) return load();
     if (project.folder && isDirectory(project.folder)) return load();
-    const folder = makeProjectFolder(project.title);
+    const folder = makePostFolder(project);
     return commit(load().map((item) => (item.id === project.id ? { ...item, folder, updatedAt: Date.now() } : item)));
   });
 
@@ -199,6 +166,11 @@ export function registerProjects(): void {
     if (!key) throw new CodaError('Connect Coda first (Sync → Connect).');
     const rowId = await insertRow(key, { title: project.title, status: project.status, caption: project.caption, link: project.driveLinks[0] ?? '' });
     return commit(load().map((item) => (item.id === project.id ? { ...item, codaRowId: rowId, updatedAt: Date.now() } : item)));
+  });
+
+  ipcMain.handle(IPC.projectsFiles, (_event, id: unknown) => {
+    const folder = load().find((item) => item.id === id)?.folder;
+    return folder && isDirectory(folder) ? listPostFiles(folder) : [];
   });
 
   ipcMain.on(IPC.projectsRevealFolder, (_event, id: unknown) => {
@@ -214,6 +186,11 @@ export function registerProjects(): void {
   });
 
   registerSync();
+  // Folders for the posts in progress, at start (the Coda sync adds them for new ones).
+  setTimeout(() => {
+    const withFolders = ensurePostFolders(load());
+    if (withFolders) commit(withFolders);
+  }, 2_000);
   // Keeps statuses and new posts current without pressing Sync: shortly after start, then every 5 minutes.
   setTimeout(() => void syncFromCoda(), 5_000);
   setInterval(() => void syncFromCoda(), AUTO_SYNC_MS);

@@ -831,3 +831,132 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A post's files (ProjectFiles.tsx, Dani 2026-12-05). */
+.pf-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.pf-tile {
+  display: flex;
+  min-width: 0;
+  height: 40px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.pf-tile:hover {
+  background: var(--color-row-hover);
+}
+
+.pf-tile i,
+.pf-kind i {
+  margin-left: auto;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.pf-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: var(--space-2);
+}
+
+.pf-kind {
+  display: flex;
+  height: 26px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-size: var(--size-small);
+}
+
+.pf-kind[aria-selected='true'] {
+  background: var(--color-text);
+  box-shadow: none;
+  color: var(--color-card);
+}
+
+.pf-kind[aria-selected='true'] i {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.pf-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pf-row {
+  display: flex;
+  width: 100%;
+  height: 36px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 6px;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.pf-row:hover {
+  background: var(--color-row-hover);
+}
+
+.pf-row[data-selected='true'] {
+  background: var(--color-accent-soft);
+}
+
+.pf-thumb {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.pf-icon {
+  display: grid;
+  place-items: center;
+  background: var(--color-row-hover);
+  color: var(--color-text-muted);
+}
+
+.pf-name {
+  min-width: 0;
+  flex: 1;
+}
+
+.pf-dir {
+  max-width: 120px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.pf-meta {
+  flex-shrink: 0;
+}
+
+.pf-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--size-small);
+}

@@ -16,7 +16,7 @@ test('the menu and the open feature both sit left; each hides with its button an
     const left = page.locator('.dock-corner .dv-tabs-and-actions-container');
     await expect(page.locator('.dv-tabs-and-actions-container').first()).toHaveCSS('height', '36px');
     const names = await menu(page).getByRole('tab').allTextContents();
-    expect(names.slice(0, 7)).toEqual(['Projects', 'Chats', 'Coda Board', 'Metricool', 'Sound', 'Apps', 'Finder']);
+    expect(names.slice(0, 8)).toEqual(['Heute', 'Projects', 'Chats', 'Coda Board', 'Metricool', 'Sound', 'Apps', 'Finder']);
     expect(names.at(-1)).toBe('Settings');
     expect(names).not.toContain('Claude');
     await expect(sidebar.getByRole('button', { name: 'Open Folder' })).toBeVisible();

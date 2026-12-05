@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useLatest } from '../../../../renderer/core/useLatest';
-import { DEFAULT_EFFORT, DEFAULT_MODEL, type ChatImage, type EffortLevel, type PermissionMode } from '../../../../shared/claudeChat';
+import { DEFAULT_EFFORT, DEFAULT_MODEL, FREE_CHATS_FOLDER, type ChatImage, type EffortLevel, type PermissionMode } from '../../../../shared/claudeChat';
 import { recordChatEvent } from '../usage/usageStore';
 import { reduceChat, reduceClaudeEvent } from '../../../../shared/chat/chatReducer';
 import { emptyChatState, type ChatState } from '../../../../shared/chat/chatTypes';
+import { asksForVideo, videoPostTitle } from '../../../../shared/videoChat';
+
+/** Makes a post for a video request and returns its folder (null if that failed: the chat stays free). */
+async function folderForVideo(text: string): Promise<string | null> {
+  try {
+    const created = (await window.vision.projects.add(videoPostTitle(text))).at(-1);
+    if (!created) return null;
+    return created.folder ?? (await window.vision.projects.folder(created.id)).find((project) => project.id === created.id)?.folder ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** Replays a saved conversation so a reopened tab shows its history. */
 async function loadHistory(sessionId: string): Promise<ChatState> {
@@ -33,8 +45,12 @@ export interface ChatSession {
 }
 
 /** One chat tab's link to a `claude -p` stream-json process. */
-export function useChatSession(initialSessionId: string | null, initialMode: PermissionMode, askedFolder?: string): ChatSession {
+export function useChatSession(initialSessionId: string | null, initialMode: PermissionMode, requestedFolder?: string): ChatSession {
   const [folder, setFolder] = useState<string | null>(null);
+  // A free chat that asks for a video moves to a new post's folder before its first message.
+  const [postFolder, setPostFolder] = useState<string | null>(null);
+  const askedFolder = postFolder ?? requestedFolder;
+  const waiting = useRef<{ text: string; images: ChatImage[] } | null>(null);
   const [state, dispatch] = useReducer(reduceChat, undefined, emptyChatState);
   const [mode, setModeState] = useState(initialMode);
   const [target, setTarget] = useState<{ sessionId: string | null }>({ sessionId: initialSessionId });
@@ -73,6 +89,13 @@ export function useChatSession(initialSessionId: string | null, initialMode: Per
       processId.current = result.id;
       setFolder(result.folder);
       dispatch({ type: 'local/started' });
+      const first = waiting.current;
+      waiting.current = null;
+      if (first) {
+        dispatch({ type: 'local/sent', text: first.text, images: [] });
+        window.vision.chat.send(result.id, { kind: 'message', text: first.text, ...(first.images.length > 0 ? { images: first.images } : {}) });
+        window.vision.chat.send(result.id, { kind: 'generateTitle', text: first.text });
+      }
     };
     void start();
     return () => {
@@ -101,6 +124,18 @@ export function useChatSession(initialSessionId: string | null, initialMode: Per
       if ((!trimmed && images.length === 0) || processId.current === null) return;
       const previews = images.map((image) => `data:${image.mediaType};base64,${image.data}`);
       const isFirstMessage = !state.items.some((item) => item.kind === 'user');
+      if (isFirstMessage && requestedFolder === FREE_CHATS_FOLDER && !postFolder && asksForVideo(trimmed)) {
+        waiting.current = { text: trimmed, images };
+        void folderForVideo(trimmed).then((made) => {
+          if (made) setPostFolder(made);
+          else if (waiting.current && processId.current !== null) {
+            waiting.current = null;
+            dispatch({ type: 'local/sent', text: trimmed, images: previews });
+            sendRaw({ kind: 'message', text: trimmed, ...(images.length > 0 ? { images } : {}) });
+          }
+        });
+        return;
+      }
       dispatch({ type: 'local/sent', text: trimmed, images: previews });
       sendRaw({ kind: 'message', text: trimmed, ...(images.length > 0 ? { images } : {}) });
       if (isFirstMessage && trimmed) sendRaw({ kind: 'generateTitle', text: trimmed });

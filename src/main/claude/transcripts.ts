@@ -7,6 +7,7 @@ import { isSessionId, type PastConversation } from '../../shared/claudeChat';
 import { windowContextFor } from '../windows';
 import { isInsideFolder } from '../paths';
 import { isWorkFolder } from '../workspace/quickLook';
+import { filesChangedSince } from './changedFiles';
 
 /** Where Claude Code keeps its transcripts. Tests point it at a fixture folder. */
 const PROJECTS_DIR = process.env['VISION_CLAUDE_PROJECTS_DIR'] ?? join(homedir(), '.claude', 'projects');
@@ -20,6 +21,21 @@ export function transcriptDirFor(folder: string): string {
 }
 
 /** The conversation's name: Claude's own title if there is one, else the last prompt. */
+/** The last thing typed in the chat, for searching (Claude Code saves it as "last-prompt"). */
+export function lastPromptFromTail(tail: string): string | null {
+  let prompt: string | null = null;
+  for (const line of tail.split('\n')) {
+    if (!line.includes('"last-prompt"')) continue;
+    try {
+      const entry = JSON.parse(line) as Record<string, unknown>;
+      if (typeof entry['lastPrompt'] === 'string') prompt = entry['lastPrompt'];
+    } catch {
+      // A cut line.
+    }
+  }
+  return prompt ? prompt.slice(0, 400) : null;
+}
+
 export function titleFromTail(tail: string): string | null {
   let aiTitle: string | null = null;
   let lastPrompt: string | null = null;
@@ -65,11 +81,16 @@ async function listConversationsIn(dir: string): Promise<PastConversation[]> {
   );
   const recent = withTimes.sort((a, b) => b.info.mtimeMs - a.info.mtimeMs).slice(0, MAX_LISTED);
   return Promise.all(
-    recent.map(async ({ name, info }) => ({
-      sessionId: name.replace(/\.jsonl$/, ''),
-      title: titleFromTail(await readTail(join(dir, name), info.size)) ?? 'Untitled conversation',
-      updatedAt: info.mtimeMs,
-    })),
+    recent.map(async ({ name, info }) => {
+      const tail = await readTail(join(dir, name), info.size);
+      const prompt = lastPromptFromTail(tail);
+      return {
+        sessionId: name.replace(/\.jsonl$/, ''),
+        title: titleFromTail(tail) ?? 'Untitled conversation',
+        updatedAt: info.mtimeMs,
+        ...(prompt ? { prompt } : {}),
+      };
+    }),
   );
 }
 
@@ -120,8 +141,8 @@ export async function folderOfTranscript(path: string): Promise<string | null> {
   }
 }
 
-const MAX_RECENT = 40;
-const RECENT_FOLDERS = 15;
+const MAX_RECENT = 300;
+const RECENT_FOLDERS = 40;
 
 /** The newest chats across every folder, with the folder each ran in. */
 export async function listRecentConversations(): Promise<PastConversation[]> {
@@ -133,8 +154,20 @@ export async function listRecentConversations(): Promise<PastConversation[]> {
     return [];
   }
   const newest = dirs.sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, RECENT_FOLDERS);
+  return chatsWithFolders(newest.map(({ dir }) => dir));
+}
+
+/** Every saved chat that ran in `folder` or a folder inside it (a post's chats, Dani 2026-12-05). */
+export async function listConversationsUnder(folder: string): Promise<PastConversation[]> {
+  const prefix = transcriptDirFor(folder).slice(PROJECTS_DIR.length + 1);
+  const names = await readdir(PROJECTS_DIR).catch(() => [] as string[]);
+  const chats = await chatsWithFolders(names.filter((name) => name === prefix || name.startsWith(`${prefix}-`)).map((name) => join(PROJECTS_DIR, name)));
+  return chats.filter((chat) => chat.folder === folder || chat.folder?.startsWith(`${folder}/`));
+}
+
+async function chatsWithFolders(dirs: string[]): Promise<PastConversation[]> {
   const lists = await Promise.all(
-    newest.map(async ({ dir }) => {
+    dirs.map(async (dir) => {
       const chats = await listConversationsIn(dir);
       const first = chats[0];
       const folder = first ? await folderOfTranscript(join(dir, `${first.sessionId}.jsonl`)) : null;
@@ -166,6 +199,8 @@ export function registerTranscripts(): void {
     return isSessionId(sessionId) ? readConversation(folder, sessionId) : [];
   });
   // Only chats in folders that still exist, not the Claude app's own scratch folders in ~/Library.
+  ipcMain.handle(IPC.chatChangedFiles, (_event, folder: unknown, since: unknown) => filesChangedSince(folder, since));
+  ipcMain.handle(IPC.chatInFolder, (_event, folder: unknown) => (isWorkFolder(folder) ? listConversationsUnder(folder) : []));
   ipcMain.handle(IPC.chatRecent, async () =>
     (await listRecentConversations()).filter((chat) => isWorkFolder(chat.folder) && !isInsideFolder(join(homedir(), 'Library'), chat.folder as string)),
   );

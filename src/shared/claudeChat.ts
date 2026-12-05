@@ -1,3 +1,4 @@
+import type { PostFile } from './postFiles';
 /** Types for the Claude chat: VISION runs `claude -p` with stream-json in and out. */
 
 export type PermissionMode = 'auto' | 'acceptEdits' | 'default' | 'plan';
@@ -102,6 +103,8 @@ export interface PastConversation {
   updatedAt: number;
   /** The folder the chat ran in (only in the list of recent chats across folders). */
   folder?: string;
+  /** The last thing typed, for searching. */
+  prompt?: string;
 }
 
 /** Session ids are UUIDs; anything else is rejected before it reaches a command line or path. */
@@ -109,4 +112,23 @@ export const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 
 export function isSessionId(value: unknown): value is string {
   return typeof value === 'string' && SESSION_ID_PATTERN.test(value);
+}
+
+/** window.vision.chat: Claude chats in the window (`claude -p` stream-json) and the saved ones. */
+export interface ChatApi {
+  start(options: ChatStartOptions): Promise<ChatStartResult>;
+  send(id: number, message: ChatOutgoing): void;
+  stop(id: number): void;
+  onEvent(callback: (message: ChatEventMessage) => void): () => void;
+  onExit(callback: (message: ChatExitMessage) => void): () => void;
+  /** Saved conversations for the open folder, newest first. */
+  list(): Promise<PastConversation[]>;
+  /** A saved conversation's messages, as stream events, wherever it ran. */
+  history(sessionId: string): Promise<unknown[]>;
+  /** The latest chats in every folder (Dani, 2026-12-05: "list of recent chats"). */
+  recent(): Promise<PastConversation[]>;
+  /** Chats that ran in this folder or inside it (a post's). */
+  inFolder(folder: string): Promise<PastConversation[]>;
+  /** Files in the chat's folder changed since `since` (ms): what a turn made. */
+  changedFiles(folder: string, since: number): Promise<PostFile[]>;
 }

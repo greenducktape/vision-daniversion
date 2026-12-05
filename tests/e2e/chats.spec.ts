@@ -29,8 +29,8 @@ test('Chats: recent chats from every folder continue where they ran; free chats 
   const { app, page } = await launch(userData, projectsDir, { VISION_PROJECTS_ROOT: projekte });
   try {
     await menu(page).getByRole('tab', { name: 'Chats' }).click();
-    const list = page.getByRole('list', { name: 'Recent chats' });
-    const row = list.getByRole('button', { name: /Interview schneiden/ });
+    const list = page.getByRole("list", { name: "Recent chats" });
+    const row = list.getByRole('button', { name: /^Interview schneiden/ });
     await expect(row).toContainText('Interview President');
 
     // The old chat opens with its history and keeps working in its own folder, not the window's.
@@ -41,6 +41,15 @@ test('Chats: recent chats from every folder continue where they ran; free chats 
     await box.fill('where are you');
     await box.press('Enter');
     await expect(page.getByText(`I work in ${interview}`)).toBeVisible({ timeout: 15_000 });
+
+    // Chats can be renamed; they sit under day groups.
+    await menu(page).getByRole('tab', { name: 'Chats' }).click();
+    await expect(list.getByRole('listitem', { name: 'Heute' })).toBeVisible();
+    await list.getByRole('button', { name: 'Rename Interview schneiden' }).click();
+    const rename = list.getByRole('textbox');
+    await rename.fill('Präsident Interview');
+    await rename.press('Enter');
+    await expect(list.getByRole('button', { name: /^Präsident Interview/ })).toBeVisible();
 
     // A free chat runs in ~/Projekte/Chats.
     await menu(page).getByRole('tab', { name: 'Chats' }).click();

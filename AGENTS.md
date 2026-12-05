@@ -307,3 +307,12 @@ Every page that fills the window uses the shared page frame in `styles.css`; nev
 - New posts get their folder at once; it follows the title until a chat has used it. A post from Coda gets its folder when opened (unless Posted/Canceled).
 - Posts made in VISION: "Add to Coda board" inserts a row (title, status, Drive link, caption "Text für den Post"; `insertRow`) and links it. The caption box sits right under the links.
 - Sound (Facebook Sound, `web` feature): downloads from facebook.com pages save to ~/Projekte/Lieder (`routeSongDownloads`).
+
+## Workbench ideas: Heute, post folders, Files, Claude-Setup (Dani, 2026-12-05)
+- VISION starts on **Heute** (`features/today`, `START_VIEW` default `today`): Korrekturen, Einplanen (Freigegeben), In Arbeit, Beim Kunden (Prüfen), today's calendar, last chats. Pure lists in `todayLists.ts`.
+- Every active post has `~/Projekte/BWTV/YYYY-MM Titel/{Rohmaterial,Arbeit,Export}` (`postFolders.ts`, `postFolderName`). `ensurePostFolders` runs after each Coda sync: it makes missing folders and deletes only *empty* folders sitting directly in `~/Projekte`. Never move a folder with files without Dani's OK.
+- The project view has a **Dateien** section (folder tiles or kinds); project chats are found by folder (`chat.inFolder`), not only by the remembered list.
+- Chats page: day groups, rename (localStorage `vision.chatTitles`), search over title, folder and last prompt. After each turn a "Dateien dieser Runde" card lists files changed in the chat's folder.
+- ⌘K searches posts (+ their folders) and every recent chat (`projectsSearch`, `allChatsSearch`).
+- **Claude-Setup** (`features/setup`): `claude mcp list` parsed (sign-in happens on claude.ai, VISION can't do OAuth), `~/.claude/skills`, `~/.claude/scheduled-tasks`. Tests use `VISION_CLAUDE_HOME` and the fake claude's `mcp list`.
+- A free chat whose first message asks for a video (`asksForVideo`) first creates a post and restarts in its folder, then sends the message.

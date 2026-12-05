@@ -10,12 +10,13 @@ import type { TodoChange, TodoItem, TodoStatus } from './todos';
 import type { ProjectsApi } from './projects';
 import type { CommentsApi } from './comments';
 import { PROJECT_CHANNELS } from './projectChannels';
+import { SETUP_CHANNELS, type SetupApi } from './claudeSetup';
 import { APPS_CHANNELS, type AppsApi } from './apps';
 import { QUICK_LOOK_CHANNELS, type QuickLookApi } from './quickLook'; import { SHELL_RUN_CHANNELS, type ShellRunApi } from './shellRun';
 import type { Database } from './databases';
 import type { Page } from './pages';
 import type { AgentsApi, RoutinesApi } from './agentsIpc';
-import type { ChatEventMessage, ChatExitMessage, ChatOutgoing, ChatStartOptions, ChatStartResult, PastConversation } from './claudeChat';
+import type { ChatApi } from './claudeChat';
 
 /** What windows need to draw focus: the state (to-do rows count on their own), the glance, and whether the island is on. */
 export interface FocusView {
@@ -159,6 +160,7 @@ export interface VisionApi {
     onChange(callback: (messages: InboxMessage[]) => void): Unsubscribe;
   };
   projects: ProjectsApi;
+  setup: SetupApi;
   comments: CommentsApi;
   apps: AppsApi;
   quickLook: QuickLookApi;
@@ -241,19 +243,7 @@ export interface VisionApi {
   };
   agents: AgentsApi;
   routines: RoutinesApi;
-  chat: {
-    start(options: ChatStartOptions): Promise<ChatStartResult>;
-    send(id: number, message: ChatOutgoing): void;
-    stop(id: number): void;
-    onEvent(callback: (message: ChatEventMessage) => void): Unsubscribe;
-    onExit(callback: (message: ChatExitMessage) => void): Unsubscribe;
-    /** Saved conversations for the open folder, newest first. */
-    list(): Promise<PastConversation[]>;
-    /** A saved conversation's messages, as stream events, wherever it ran. */
-    history(sessionId: string): Promise<unknown[]>;
-    /** The latest chats in every folder (Dani, 2026-12-05: "list of recent chats"). */
-    recent(): Promise<PastConversation[]>;
-  };
+  chat: ChatApi;
 }
 
 /** Channel names, one place, `<area>:<action>`. */
@@ -319,13 +309,14 @@ export const IPC = {
   chatEvent: 'claude-chat:event',
   chatExit: 'claude-chat:exit',
   chatList: 'claude-chat:list',
-  chatHistory: 'claude-chat:history', chatRecent: 'claude-chat:recent',
+  chatHistory: 'claude-chat:history', chatRecent: 'claude-chat:recent', chatInFolder: 'claude-chat:inFolder', chatChangedFiles: 'claude-chat:changedFiles',
   inboxList: 'inbox:list',
   inboxAdd: 'inbox:add',
   inboxSetDone: 'inbox:setDone',
   inboxRemove: 'inbox:remove',
   inboxChanged: 'inbox:changed',
   ...PROJECT_CHANNELS,
+  ...SETUP_CHANNELS,
   ...APPS_CHANNELS,
   ...QUICK_LOOK_CHANNELS, ...SHELL_RUN_CHANNELS,
   todosList: 'todos:list',

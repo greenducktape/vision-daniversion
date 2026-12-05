@@ -103,3 +103,9 @@ export function useProjectsSync() {
   };
   return { sync, busy, runSync };
 }
+
+/** Opens a post from elsewhere (Today, search): the Projects page with its details. */
+export function showProject(id: string): void {
+  useProjectsPage.getState().select(id);
+  useActiveViewStore.getState().select('projects');
+}

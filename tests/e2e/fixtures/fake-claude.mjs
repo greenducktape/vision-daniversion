@@ -9,7 +9,13 @@ import { createInterface } from 'node:readline';
 const SESSION = '11111111-2222-4333-8444-555555555555';
 const out = (event) => process.stdout.write(`${JSON.stringify({ session_id: SESSION, ...event })}\n`);
 
-if (!process.argv.includes('-p')) {
+if (process.argv[2] === 'mcp' && process.argv[3] === 'list') {
+  process.stdout.write('Checking MCP server health…\n\n');
+  process.stdout.write('claude.ai Metricool: https://ai.metricool.com/mcp - ✔ Connected\n');
+  process.stdout.write('claude.ai Notion: https://mcp.notion.com/mcp - ! Needs authentication\n');
+  process.stdout.write('plugin:design:figma: https://mcp.figma.com/mcp (HTTP) - ! Needs authentication\n');
+  process.exit(0);
+} else if (!process.argv.includes('-p')) {
   process.stdout.write('\u001b]0;✳ Test conversation\u0007');
   process.stdout.write(`Fake Claude ready in ${process.cwd()}\n`);
   process.stdout.write('\u001b]11;?\u0007');

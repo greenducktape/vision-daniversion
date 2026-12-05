@@ -61,21 +61,24 @@ test('Projects: menu, a post with its links, the sidebar on the left', async () 
 });
 
 // Dani, 2026-11-30: a new post had no folder for its videos until "Create folder" was clicked.
-test('A new post gets its folder in ~/Projekte at once, named after its title', async () => {
+test('A new post gets its folder in ~/Projekte/BWTV at once, named after its month and title', async () => {
   const { userData } = makeFixture();
   const projekte = realpathSync(mkdtempSync(join(tmpdir(), 'vision-projekte-')));
+  const now = new Date();
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const post = (title: string) => join(projekte, 'BWTV', `${month} ${title}`);
   const { app, page } = await launch(userData, undefined, { VISION_PROJECTS_ROOT: projekte });
   try {
     await menu(page).getByRole('tab', { name: 'Projects' }).click();
     await page.getByRole('button', { name: 'New post' }).click();
     const detail = page.getByRole('complementary', { name: 'New post' });
     await expect(detail.getByRole('button', { name: 'Show in Finder' })).toBeVisible();
-    expect(existsSync(join(projekte, 'New post'))).toBe(true);
+    expect(existsSync(post('New post'))).toBe(true);
 
     await detail.getByRole('textbox', { name: 'Title' }).fill('Interview Gala');
     await detail.getByRole('textbox', { name: 'Title' }).press('Tab');
-    await expect.poll(() => existsSync(join(projekte, 'Interview Gala'))).toBe(true);
-    expect(existsSync(join(projekte, 'New post'))).toBe(false);
+    await expect.poll(() => existsSync(post('Interview Gala'))).toBe(true);
+    expect(existsSync(post('New post'))).toBe(false);
 
     // Not on the Coda board yet: the caption says how it gets there (Dani, 2026-12-05).
     const renamed = page.getByRole('complementary', { name: 'Interview Gala' });
@@ -88,7 +91,7 @@ test('A new post gets its folder in ~/Projekte at once, named after its title', 
     await expect(box).toBeEnabled({ timeout: 15_000 });
     await box.fill('where');
     await box.press('Enter');
-    await expect(page.getByText(`I work in ${join(projekte, 'Interview Gala')}`)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(`I work in ${post('Interview Gala')}`)).toBeVisible({ timeout: 15_000 });
   } finally {
     await app.close();
   }

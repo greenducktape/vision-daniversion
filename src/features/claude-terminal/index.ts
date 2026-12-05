@@ -6,7 +6,6 @@ import { SessionsView } from './renderer/SessionsView';
 import { UsagePanel } from './renderer/usage/UsagePanel';
 import { CLAUDE_TAB, DEFAULT_TITLE, focusOrStartClaude, newClaudeSession } from './renderer/sessionsStore';
 import { focusClaudeTerminal } from './renderer/useClaudeTerminal';
-import { chatSearchProvider } from './renderer/chatSearchProvider';
 
 export const claudeTerminalFeature: Feature = {
   id: 'claude-terminal',
@@ -22,7 +21,6 @@ export const claudeTerminalFeature: Feature = {
       icon: () => createElement(ClaudeLogo, { size: 15 }),
     },
   ],
-  searchProviders: [chatSearchProvider],
   dashboardCards: [{ id: 'usage', title: 'Claude usage', icon: createElement(ClaudeLogo, { size: 14 }), component: UsagePanel }],
   defaultPanels: [{ id: 'claude:first', tabType: CLAUDE_TAB, title: DEFAULT_TITLE }],
   commands: [

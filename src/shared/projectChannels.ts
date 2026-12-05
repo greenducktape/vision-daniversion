@@ -14,6 +14,7 @@ export const PROJECT_CHANNELS = {
   projectsFolder: 'projects:folder',
   projectsRevealFolder: 'projects:revealFolder',
   projectsAddToCoda: 'projects:addToCoda',
+  projectsFiles: 'projects:files',
   commentsRead: 'comments:read',
   commentsSignIn: 'comments:signIn',
   commentsCancelSignIn: 'comments:cancelSignIn',

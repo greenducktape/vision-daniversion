@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import type { PastConversation } from '../../../../shared/claudeChat';
 import { ClaudeLogo } from '../../../../renderer/components/ClaudeLogo';
 import { CopyButton } from '../../../../renderer/components/CopyButton';
@@ -12,6 +12,7 @@ import { WorkingLine, TasksCard } from './LiveCards';
 import { Markdown } from './Markdown';
 import { PermissionCard, QuestionCard } from './RequestCards';
 import { ToolRow } from './ToolRow';
+import { TurnFilesCard, useTurnFiles } from './TurnFiles';
 import type { ChatSession } from './useChatSession';
 import { timeAgo } from '../../../../renderer/core/timeAgo';
 import { isLastTextOfAnswer, textForDocument } from './copyText';
@@ -110,6 +111,7 @@ export function ChatView({ chat, prefill }: { chat: ChatSession; prefill?: strin
   const waiting = state.permissions.length > 0 || state.questions.length > 0;
   const working = state.phase === 'working';
   const draft = useDraft(prefill);
+  const turnFiles = useTurnFiles(state, chat.folder);
 
   return (
     <div className="relative isolate flex h-full min-h-0 flex-col" onDragOver={draft.onDragOver} onDrop={draft.onDrop}>
@@ -119,7 +121,12 @@ export function ChatView({ chat, prefill }: { chat: ChatSession; prefill?: strin
           <EmptyState onOpen={(sessionId) => chat.open(sessionId)} chatFolder={chat.folder} />
         ) : (
           <div className="chat-column">
-            {state.items.map((item, index) => <Item key={item.key} item={item} state={state} lastOfAnswer={isLastTextOfAnswer(state.items, index)} chatFolder={chat.folder} />)}
+            {state.items.map((item, index) => (
+              <Fragment key={item.key}>
+                <Item item={item} state={state} lastOfAnswer={isLastTextOfAnswer(state.items, index)} chatFolder={chat.folder} />
+                {turnFiles.has(item.key) && <TurnFilesCard files={turnFiles.get(item.key) ?? []} />}
+              </Fragment>
+            ))}
           </div>
         )}
       </div>

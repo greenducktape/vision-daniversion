@@ -5,6 +5,7 @@
  * Pure and unit tested; saved by `src/features/projects/main/projectStore.ts`.
  */
 
+import type { PostFile } from './postFiles';
 import { codaRowLink } from './projectPlaces';
 
 export const PROJECT_KINDS = ['carousel', 'post', 'video'] as const;
@@ -233,7 +234,7 @@ export function projectBrief(project: Project): string {
   const lines = [
     `Projekt: ${project.title} (${project.kind}, Status ${project.status})`,
     project.codaRowId ? `Coda-Zeile: ${codaRowLink(project.codaRowId)}` : project.codaLink ? `Coda-Zeile: ${project.codaLink}` : '',
-    project.folder ? `Projektordner (Rohvideos, Fotos, Exporte – hier arbeiten): ${project.folder}` : '',
+    project.folder ? `Projektordner (du arbeitest hier): ${project.folder}\n  Rohmaterial/ = Rohvideos, Fotos, Audio · Arbeit/ = deine Zwischendateien · Export/ = fertige Videos und PDFs` : '',
     project.codaRowId ? `Coda Row-ID: ${project.codaRowId} (Doc adITb5Jd06, Tabelle grid-Wp6zkn2zbe)` : '',
     ...project.driveLinks.map((link) => `Drive: ${link}`),
     project.metricoolLink ? `Metricool: ${project.metricoolLink}` : '',
@@ -270,6 +271,8 @@ export interface ProjectsApi {
   revealFolder(id: string): void;
   /** Puts a post made in VISION on the Coda board with its caption, and links them. */
   addToCoda(id: string): Promise<Project[]>;
+  /** Every file in the post's folder (four levels deep, at most 1500). */
+  files(id: string): Promise<PostFile[]>;
   /** Remembers a Claude chat started for the project. */
   addChat(id: string, sessionId: string): Promise<Project[]>;
   /** A preview image (data URL) of a Drive file shared by link, or null. */

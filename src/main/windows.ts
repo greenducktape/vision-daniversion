@@ -28,7 +28,7 @@ const DEFAULT_SIZE = { width: 1440, height: 900 };
 /** Background mode for tests: windows render but are never shown. */
 const HEADLESS = process.env['VISION_HEADLESS'] === '1';
 /** The page VISION starts on; tests set VISION_START_VIEW='' to start where the page would on its own. */
-const START_VIEW = process.env['VISION_START_VIEW'] ?? 'projects';
+const START_VIEW = process.env['VISION_START_VIEW'] ?? 'today';
 /** See-through, so macOS's frosted glass (vibrancy) shows behind the menus; the page paints its own background. */
 const BACKGROUND_COLOR = '#00000000';
 

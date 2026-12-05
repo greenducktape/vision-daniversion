@@ -7,6 +7,7 @@ import { DriveLinks, FolderLink, LinkRow } from './ProjectLinks';
 import { codaRowLink } from '../../../shared/projectPlaces';
 import { ProjectChats } from './ProjectChats';
 import { ProjectComments } from './ProjectComments';
+import { ProjectFiles } from './ProjectFiles';
 import { Thumbnail } from './Thumbnail';
 import { KIND_LABELS, KindIcon, StatusTag, turnLabel } from './projectLook';
 import { Select } from '../../../renderer/components/Select';
@@ -140,6 +141,8 @@ export function ProjectDetail({ project, run, onClose }: { project: Project; run
         {project.codaRowId ? 'Saved to the Coda board ("Text für den Post") when you leave the box.' : 'Not on the Coda board yet: "Add to Coda board" above sends the post with this caption.'}
       </p>
       </section>
+
+      <ProjectFiles project={project} />
 
       <section className="proj-box">
         <ProjectComments project={project} />

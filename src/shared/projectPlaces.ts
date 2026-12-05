@@ -18,6 +18,26 @@ export function codaRowLink(rowId: string): string {
 
 const MAX_NAME = 80;
 
+/** Inside every post's folder (Dani, 2026-12-05): raw footage, Claude's work, finished files. */
+export const POST_SUBFOLDERS = ['Rohmaterial', 'Arbeit', 'Export'] as const;
+
+/** "(Okt) Recap Bretten.mp4" → "Recap Bretten": no file extension, no month tag (the folder has its own date). */
+export function postName(title: string): string {
+  return (
+    title
+      .replace(/\.(mp4|mov|m4v|webm|pdf|png|jpe?g|zip|txt)$/i, '')
+      .replace(/^\s*\((jan|feb|mär|mar|apr|mai|may|jun|jul|aug|sep|sept|okt|oct|nov|dez|dec)[a-zä]*\.?\)\s*/i, '')
+      .trim() || title
+  );
+}
+
+/** "2026-12 Recap Bretten": the month the post started, then its name, so folders sort by time. */
+export function postFolderName(title: string, createdAt: number, taken: readonly string[]): string {
+  const date = new Date(createdAt);
+  const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  return projectFolderName(`${month} ${postName(title)}`, taken);
+}
+
 /**
  * The project's folder name in ~/Projekte: its title without characters macOS or the shell trip
  * over, numbered when another project already has that name ("Interview Gala 1 (2)").

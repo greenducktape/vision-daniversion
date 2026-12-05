@@ -74,6 +74,7 @@ const api: VisionApi = {
     folder: (id) => ipcRenderer.invoke(IPC.projectsFolder, id),
     revealFolder: (id) => ipcRenderer.send(IPC.projectsRevealFolder, id),
     addToCoda: (id) => ipcRenderer.invoke(IPC.projectsAddToCoda, id),
+    files: (id) => ipcRenderer.invoke(IPC.projectsFiles, id),
   },
   shell: {
     run: (command) => ipcRenderer.invoke(IPC.shellRun, command),
@@ -169,6 +170,11 @@ const api: VisionApi = {
     runNow: (id) => ipcRenderer.invoke(IPC.routinesRunNow, id),
     onChange: (callback) => subscribe(IPC.routinesChanged, callback),
   },
+  setup: {
+    connectors: (fresh) => ipcRenderer.invoke(IPC.setupConnectors, fresh),
+    skills: () => ipcRenderer.invoke(IPC.setupSkills),
+    tasks: () => ipcRenderer.invoke(IPC.setupTasks),
+  },
   chat: {
     start: (options) => ipcRenderer.invoke(IPC.chatStart, options),
     send: (id, message) => ipcRenderer.send(IPC.chatSend, id, message),
@@ -178,6 +184,8 @@ const api: VisionApi = {
     list: () => ipcRenderer.invoke(IPC.chatList),
     history: (sessionId) => ipcRenderer.invoke(IPC.chatHistory, sessionId),
     recent: () => ipcRenderer.invoke(IPC.chatRecent),
+    inFolder: (folder) => ipcRenderer.invoke(IPC.chatInFolder, folder),
+    changedFiles: (folder, since) => ipcRenderer.invoke(IPC.chatChangedFiles, folder, since),
   },
 };
 
