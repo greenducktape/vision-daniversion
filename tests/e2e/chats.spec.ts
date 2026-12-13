@@ -45,6 +45,8 @@ test('Chats: recent chats from every folder continue where they ran; free chats 
     // Chats can be renamed; they sit under day groups.
     await menu(page).getByRole('tab', { name: 'Chats' }).click();
     await expect(list.getByRole('listitem', { name: 'Heute' })).toBeVisible();
+    // The pencil shows when the pointer is on the row.
+    await list.getByRole('button', { name: /^Interview schneiden/ }).hover();
     await list.getByRole('button', { name: 'Rename Interview schneiden' }).click();
     const rename = list.getByRole('textbox');
     await rename.fill('Präsident Interview');

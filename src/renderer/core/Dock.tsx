@@ -4,7 +4,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import type { TabParams } from './feature';
 import { allTabTypes } from './featureIndex';
 import { showPanes } from './activeView';
-import { openDefaultPanels, setDockApi } from './dockActions';
+import { keepFilesRightOfClaude, openDefaultPanels, setDockApi } from './dockActions';
 import { startAskedChat } from './openFolder';
 import { useWorkspace } from './workspaceStore';
 import { PanelTab } from './PanelTab';
@@ -72,6 +72,7 @@ export function Dock({ savedLayout, onLayoutChange }: DockProps) {
     setDockApi(api);
     restoreLayout(api, savedLayout);
     if (api.panels.length === 0) openDefaultPanels();
+    requestAnimationFrame(() => keepFilesRightOfClaude(api));
     markCornerGroups(api);
     startAskedChat(useWorkspace.getState().folder);
     // A tab opened while a view covers the panes (⌘T in Notion mode) must not open out of sight.

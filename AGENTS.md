@@ -316,3 +316,10 @@ Every page that fills the window uses the shared page frame in `styles.css`; nev
 - ⌘K searches posts (+ their folders) and every recent chat (`projectsSearch`, `allChatsSearch`).
 - **Claude-Setup** (`features/setup`): `claude mcp list` parsed (sign-in happens on claude.ai, VISION can't do OAuth), `~/.claude/skills`, `~/.claude/scheduled-tasks`. Tests use `VISION_CLAUDE_HOME` and the fake claude's `mcp list`.
 - A free chat whose first message asks for a video (`asksForVideo`) first creates a post and restarts in its folder, then sends the message.
+
+## Layout like Workbench: list left, chat middle, files right (Dani, 2026-12-13)
+- **Projects** and **Chats** are sidebar views (`component`, no `main`), so the Claude chat stays open beside them. Only full pages (Heute, Calendar, Coda/Metricool/Sound, To-do…) cover it. VISION starts on Projects.
+- Projects sidebar (`ProjectsSidebar.tsx`): search, order Phase/Zuletzt/Name (`postGroups` in `shared/projectGroups.ts`; Korrektur and Prüfen first and colored, Posted/Canceled folded). Clicking a post unfolds it (status, Details/Coda/Finder/Drive, chats, Dateien, Coda comments) and opens its newest chat in the middle, or a draft chat with its brief for a post still in progress (`openLatestPostChat`).
+- A post's full details open as a tab right of the chat (`project-details`, `openProjectDetails`); the board is a tab too (`projects-board`), opened maximized, with its own selection.
+- Files and previews open right of Claude (`openPageTab`); new Claude panes open left of the files. `keepFilesRightOfClaude` moves file panes of older saved layouts to the right on start.
+- The sidebar uses `overflow: clip`: with `hidden`, scrollIntoView or a focus could scroll the panel's frame and shift its content out of sight. Same for `.proj-tab`.

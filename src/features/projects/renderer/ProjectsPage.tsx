@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { FolderKanban, Plus, Search } from 'lucide-react';
 import { ACTIVE_STATUSES, PROJECT_KINDS, sortProjects, type Project } from '../../../shared/projects';
 import { CodaConnect } from './CodaConnect';
@@ -93,7 +94,9 @@ function Filters({ projects }: { projects: Project[] }) {
 /** Every post Dani works on, with its Coda row, Drive files, Claude chat and Metricool post in one place. */
 export function ProjectsPage() {
   const { projects, error, run } = useProjects();
-  const { selectedId, kind, stage, query, layout, select } = useProjectsPage();
+  const { kind, stage, query, layout } = useProjectsPage();
+  // Its own pick, apart from the post unfolded in the sidebar (Dani, 2026-12-13: the board is a tab now).
+  const [selectedId, select] = useState<string | null>(null);
   const list = projects ? visible(projects, kind, stage, query) : [];
   const selected = projects?.find((project) => project.id === selectedId) ?? null;
 

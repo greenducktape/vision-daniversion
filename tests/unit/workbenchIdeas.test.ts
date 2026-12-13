@@ -113,3 +113,24 @@ describe('songs', () => {
     expect(songTitle('Upbeat_Summer.m4a')).toBe('Upbeat Summer');
   });
 });
+
+import { matchesPost, postGroups } from '../../src/shared/projectGroups';
+
+describe('Projects sidebar groups', () => {
+  const now = new Date(2026, 11, 13, 15).getTime();
+  const post = (id: string, status: string, daysAgo = 0, title = id) => ({ id, title, status, caption: '', notes: '', updatedAt: now - daysAgo * 86_400_000 }) as unknown as Project;
+  const posts = [post('a', 'In Arbeit', 0, 'Recap Bretten'), post('b', 'Korrektur', 2, 'Reel Erbach'), post('c', 'Prüfen', 9, 'Podium'), post('d', 'Posted', 40, 'Gala')];
+  it('puts Korrektur and Prüfen first and folds finished stages', () => {
+    const groups = postGroups(posts, 'stage', now);
+    expect(groups.map((group) => [group.label, group.openByDefault])).toEqual([['Korrektur', true], ['Prüfen', true], ['In Arbeit', true], ['Posted', false]]);
+  });
+  it('orders by last change in day groups, or by name', () => {
+    expect(postGroups(posts, 'recent', now).map((group) => group.label)).toEqual(['Heute', 'Diese Woche', 'Diesen Monat', 'Älter']);
+    expect(postGroups(posts, 'name', now)[0]!.posts.map((p) => p.title)).toEqual(['Gala', 'Podium', 'Recap Bretten', 'Reel Erbach']);
+  });
+  it('searches title and status, and opens every group while searching', () => {
+    expect(matchesPost(posts[1]!, 'erbach korrektur')).toBe(true);
+    const found = postGroups(posts, 'stage', now, 'gala');
+    expect(found.map((group) => [group.label, group.openByDefault])).toEqual([['Posted', true]]);
+  });
+});

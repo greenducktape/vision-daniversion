@@ -98,11 +98,13 @@
   top: 6px;
   right: 92px;
   opacity: 0;
+  pointer-events: none;
 }
 
 .chats-item:hover .chats-edit,
 .chats-edit:focus-visible {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .chats-editing {
@@ -117,4 +119,41 @@
   border-radius: 6px;
   background: var(--color-card);
   box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+/* In the sidebar next to the chat (Dani, 2026-12-13, like Workbench): compact, no page header. */
+.sidebar .chats-page {
+  padding: 0 var(--space-2) var(--space-4);
+  background: transparent;
+}
+
+.sidebar .chats-icon,
+.sidebar .chats-title-row .page-title {
+  display: none;
+}
+
+.sidebar .chats-head {
+  gap: var(--space-2);
+  padding: 0 var(--space-1) var(--space-2);
+}
+
+.sidebar .chats-row {
+  height: 34px;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+.sidebar .chats-folder {
+  max-width: 40%;
+}
+
+/* The pencil takes the time's place at the row's end, never over the title (it caught clicks in the narrow list). */
+.sidebar .chats-edit {
+  top: 4px;
+  right: 6px;
+  background: var(--color-row-hover);
+}
+
+.sidebar .chats-item:hover .chats-time {
+  visibility: hidden;
 }

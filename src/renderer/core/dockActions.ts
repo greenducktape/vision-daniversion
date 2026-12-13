@@ -46,7 +46,7 @@ function targetGroupForFiles(api: DockviewApi): DockviewGroupPanel | undefined {
   return api.groups.find(groupIsForFiles);
 }
 
-/** Opens a tab where files open (focusing it if it is already open): the files' pane, or left of Claude. */
+/** Opens a tab where files open (focusing it if it is already open): the files' pane, or right of Claude (Dani, 2026-12-13, like Workbench). */
 export function openPageTab(id: string, tabType: string, title: string, params: TabParams = {}): void {
   const api = dockApi;
   if (!api) return;
@@ -59,7 +59,7 @@ export function openPageTab(id: string, tabType: string, title: string, params: 
   const sidePanel = api.panels.find(keepsOwnGroup);
   const base = { id, component: tabType, title, params, renderer: 'always' as const };
   if (group) api.addPanel({ ...base, position: { referenceGroup: group } });
-  else if (sidePanel) api.addPanel({ ...base, position: { referencePanel: sidePanel, direction: 'left' } });
+  else if (sidePanel) api.addPanel({ ...base, position: { referencePanel: sidePanel, direction: 'right' } });
   else api.addPanel(base);
 }
 
@@ -77,7 +77,7 @@ export function openFile(path: string): void {
 
 /**
  * Opens a tab of a type that keeps its own pane (like Claude): next to its siblings,
- * or in a new pane on the right.
+ * or in a new pane left of the files, so the chat sits in the middle and previews on the right.
  */
 export function openOwnGroupPanel(tabType: string, id: string, title: string, params: TabParams = {}): void {
   const api = dockApi;
@@ -85,7 +85,7 @@ export function openOwnGroupPanel(tabType: string, id: string, title: string, pa
   const sibling = api.panels.find((panel) => tabTypeOf(panel) === tabType);
   const base = { id, component: tabType, title, params, renderer: 'always' as const };
   if (sibling) api.addPanel({ ...base, position: { referenceGroup: sibling.group } });
-  else if (api.groups[0]) api.addPanel({ ...base, position: { referenceGroup: api.groups[0], direction: 'right' } });
+  else if (api.groups[0]) api.addPanel({ ...base, position: { referenceGroup: api.groups[0], direction: 'left' } });
   else api.addPanel(base);
 }
 
@@ -137,5 +137,25 @@ export function closeFileTab(path: string): void {
 export function openDefaultPanels(): void {
   for (const panel of allDefaultPanels()) {
     if (!dockApi?.getPanel(panel.id)) openOwnGroupPanel(panel.tabType, panel.id, panel.title);
+  }
+}
+
+function leftEdge(group: DockviewGroupPanel): number {
+  return group.element.getBoundingClientRect().left;
+}
+
+/**
+ * Layouts saved before 2026-12-13 had the files left of Claude. Moves those panes right of the chat,
+ * so the chat stays in the middle and previews open on the right (Dani, after Workbench).
+ */
+export function keepFilesRightOfClaude(api: DockviewApi): void {
+  const claudeGroup = api.groups.find((group) => group.panels.some(keepsOwnGroup));
+  if (!claudeGroup) return;
+  const leftOfChat = api.groups.filter((group) => groupIsForFiles(group) && group.panels.length > 0 && leftEdge(group) < leftEdge(claudeGroup));
+  for (const group of leftOfChat) {
+    const [first, ...rest] = [...group.panels];
+    if (!first) continue;
+    first.api.moveTo({ group: claudeGroup, position: 'right' });
+    for (const panel of rest) panel.api.moveTo({ group: first.group, position: 'center' });
   }
 }

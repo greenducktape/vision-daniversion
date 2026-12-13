@@ -43,7 +43,9 @@ test('VISION starts on Projects, in ~/Projekte, without asking for a folder', as
   const projekte = realpathSync(mkdtempSync(join(tmpdir(), 'vision-projekte-')));
   const { app, page } = await launch(userData, undefined, { VISION_START_VIEW: 'projects', VISION_PROJECTS_ROOT: projekte });
   try {
-    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+    // Projects on the left, the chat open beside it (Dani, 2026-12-13, like Workbench).
+    await expect(page.getByRole('tabpanel', { name: 'Projects' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Message Claude' }).first()).toBeVisible();
     await expect.poll(() => page.title()).toBe(projekte);
   } finally {
     await app.close();

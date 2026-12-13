@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import type { Project, ProjectChange, ProjectKind, ProjectsSync } from '../../../shared/projects';
 import { useActiveViewStore } from '../../../renderer/core/activeView';
+import type { PostSort } from '../../../shared/projectGroups';
+import { openPageTab } from '../../../renderer/core/dockActions';
 
 /** Main's own message ("Coda refused…") without Electron's "Error invoking remote method" wrapper. */
 export function errorText(reason: unknown): string {
@@ -47,6 +49,17 @@ function readLayout(): ProjectsLayout {
   }
 }
 
+const SORT_KEY = 'vision.projectsSort';
+
+function readSort(): PostSort {
+  try {
+    const value = localStorage.getItem(SORT_KEY);
+    return value === 'recent' || value === 'name' ? value : 'stage';
+  } catch {
+    return 'stage';
+  }
+}
+
 interface PageState {
   selectedId: string | null;
   kind: KindFilter;
@@ -54,8 +67,12 @@ interface PageState {
   query: string;
   /** Cards (filterable list) or the Coda-style board; remembered across launches. */
   layout: ProjectsLayout;
+  /** The sidebar's order (Dani, 2026-12-13): by stage, last change or name; remembered. */
+  sort: PostSort;
+  /** Groups Dani opened or closed by hand, by group id. */
+  groupOpen: Record<string, boolean>;
   select: (id: string | null) => void;
-  set: (change: Partial<Pick<PageState, 'kind' | 'stage' | 'query' | 'layout'>>) => void;
+  set: (change: Partial<Pick<PageState, 'kind' | 'stage' | 'query' | 'layout' | 'sort' | 'groupOpen'>>) => void;
 }
 
 /** Which project is open and how the list is filtered (kept while switching views). */
@@ -65,8 +82,17 @@ export const useProjectsPage = create<PageState>((set) => ({
   stage: 'active',
   query: '',
   layout: readLayout(),
+  sort: readSort(),
+  groupOpen: {},
   select: (selectedId) => set({ selectedId }),
   set: (change) => {
+    if (change.sort) {
+      try {
+        localStorage.setItem(SORT_KEY, change.sort);
+      } catch {
+        // Not remembered; fine.
+      }
+    }
     if (change.layout) {
       try {
         localStorage.setItem(LAYOUT_KEY, change.layout);
@@ -105,7 +131,17 @@ export function useProjectsSync() {
 }
 
 /** Opens a post from elsewhere (Today, search): the Projects page with its details. */
-export function showProject(id: string): void {
+export const PROJECT_TAB = 'project-details';
+export const BOARD_TAB = 'projects-board';
+
+/** A post's full details (status, caption, links, notes) as a tab on the right, next to the chat. */
+export function openProjectDetails(id: string, title: string): void {
+  openPageTab(`project:${id}`, PROJECT_TAB, displayTitle(title), { id });
+}
+
+/** Opens a post from elsewhere (Heute, ⌘K): the Projects sidebar with it unfolded, and its details on the right. */
+export function showProject(id: string, title = 'Post'): void {
   useProjectsPage.getState().select(id);
   useActiveViewStore.getState().select('projects');
+  openProjectDetails(id, title);
 }

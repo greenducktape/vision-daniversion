@@ -27,8 +27,10 @@ test('Projects: menu, a post with its links, the sidebar on the left', async () 
   // Only the main rows in the menu, no posts or folders under them (Dani, 2026-11-30).
   await expect(nav.getByRole('listitem')).toHaveCount(0);
   await nav.getByRole('tab', { name: 'Projects' }).click();
-  await page.locator('.project-card', { hasText: 'Reel Erbach' }).click();
-  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  // Since 2026-12-13 a list beside the chat: a post unfolds there, its details open as a tab on the right.
+  const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
+  await sidebar.getByRole('button', { name: /Reel Erbach/ }).click();
+  await sidebar.getByRole('button', { name: 'Details' }).click();
   const detail = page.getByRole('complementary', { name: 'Reel Erbach Saison-Momente' });
   await expect(detail.getByText('Your turn: corrections')).toBeVisible();
 
@@ -44,9 +46,11 @@ test('Projects: menu, a post with its links, the sidebar on the left', async () 
 
   // Board: drag a post to another status column.
   await detail.getByRole('button', { name: 'Close' }).click();
+  await sidebar.getByRole('button', { name: 'Board' }).click();
   await page.getByRole('radio', { name: 'Board' }).click();
-  const approved = page.getByRole('region', { name: 'Freigegeben' });
-  await page.getByRole('region', { name: 'Prüfen' }).getByRole('button', { name: /Podium Frauenliga/ }).dragTo(approved);
+  const board = page.locator('.proj-board-tab');
+  const approved = board.getByRole('region', { name: 'Freigegeben' });
+  await board.getByRole('region', { name: 'Prüfen' }).getByRole('button', { name: /Podium Frauenliga/ }).dragTo(approved);
   await expect(approved.getByRole('button', { name: /Podium Frauenliga/ })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'board.png') });
   await page.getByRole('radio', { name: 'Cards' }).click();

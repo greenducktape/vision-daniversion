@@ -25,6 +25,8 @@ test('the menu and the open feature both sit left; each hides with its button an
     expect(menuBox!.x).toBe(0);
     // Dani, 2026-11-28: the files panel sits right next to the menu, on the left.
     expect(sidebarBox!.x).toBeCloseTo(menuBox!.x + menuBox!.width, 0);
+    // VISION opens on Projects (beside the chat) since 2026-12-13; the Finder holds the folder's files.
+    await menu(page).getByRole('tab', { name: 'Finder' }).click();
     await expect(sidebar.getByRole('treeitem', { name: /hello\.md/ })).toBeVisible();
     await page.screenshot({ animations: 'disabled', path: 'test-results/layout-open.png' });
 

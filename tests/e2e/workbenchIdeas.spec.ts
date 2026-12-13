@@ -25,13 +25,14 @@ test('Heute, post folders with Rohmaterial/Arbeit/Export, the Files section, ⌘
     await page.getByRole('button', { name: 'Neuer Post' }).click();
 
     // The new post opens with its folder: ~/Projekte/BWTV/YYYY-MM New post/{Rohmaterial,Arbeit,Export}.
-    await expect(page.getByRole('region', { name: 'Dateien' })).toBeVisible({ timeout: 15_000 });
+    const details = page.getByRole('complementary', { name: 'New post' });
+    await expect(details.getByRole('region', { name: 'Dateien' })).toBeVisible({ timeout: 15_000 });
     const bwtv = join(projekte, 'BWTV');
     await expect.poll(() => (existsSync(bwtv) ? readdirSync(bwtv) : [])).toEqual([expect.stringMatching(/^\d{4}-\d{2} New post$/)]);
     const folder = join(bwtv, readdirSync(bwtv)[0]!);
     expect(readdirSync(folder).sort()).toEqual(['Arbeit', 'Export', 'Rohmaterial']);
     writeFileSync(join(folder, 'Export', 'final.mp4'), 'x');
-    const files = page.getByRole('region', { name: 'Dateien' });
+    const files = details.getByRole('region', { name: 'Dateien' });
     await files.getByRole('button', { name: 'Reload files' }).click();
     await files.getByRole('button', { name: /Export/ }).click();
     await expect(files.getByText('final.mp4')).toBeVisible({ timeout: 10_000 });

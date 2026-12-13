@@ -1,0 +1,226 @@
+/* Projects in the sidebar, next to the chat (Dani, 2026-12-13, after Workbench's deals). */
+.ps-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ps-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-2) var(--space-2) var(--space-3);
+}
+
+.ps-search {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--color-row-hover);
+  color: var(--color-text-muted);
+}
+
+.ps-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  outline: none;
+}
+
+.ps-sort {
+  margin: 0 var(--space-3) var(--space-2);
+}
+
+.ps-scroll {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 var(--space-2) var(--space-4);
+}
+
+.ps-group + .ps-group {
+  margin-top: 6px;
+}
+
+.ps-group-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ps-group-head:hover {
+  background: var(--color-row-hover);
+}
+
+.ps-group-label {
+  flex: 1;
+  text-align: left;
+}
+
+.ps-count {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--color-row-hover);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Korrektur and Prüfen stand out: someone is waiting (Dani: "the stages Prüfung und Korrektur are important"). */
+.ps-group[data-status='Korrektur'] .ps-group-label { color: var(--color-tag-red-text); }
+.ps-group[data-status='Korrektur'] .ps-count { background: var(--color-tag-red); color: var(--color-tag-red-text); }
+.ps-group[data-status='Prüfen'] .ps-group-label { color: var(--color-tag-yellow-text); }
+.ps-group[data-status='Prüfen'] .ps-count { background: var(--color-tag-yellow); color: var(--color-tag-yellow-text); }
+
+.ps-list {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ps-item[data-open='true'] {
+  margin: 2px 0 6px;
+  border-radius: 10px;
+  background: var(--color-row-hover);
+}
+
+.ps-row {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.ps-row:hover {
+  background: var(--color-row-hover);
+}
+
+.ps-thumb {
+  width: 28px;
+  height: 36px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.ps-title {
+  display: -webkit-box;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+}
+
+.ps-item[data-open='true'] .ps-title {
+  font-weight: 600;
+}
+
+.ps-time {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+
+.ps-open {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 2px 8px 10px;
+  animation: proj-enter var(--duration-base) var(--ease);
+}
+
+.ps-open-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.ps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ps-open .proj-box,
+.ps-open .proj-chats {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ps-empty {
+  padding: var(--space-3);
+}
+
+.ps-foot {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.ps-foot:empty {
+  display: none;
+}
+
+/* A post's details and the board as tabs on the right. */
+.proj-tab {
+  display: flex;
+  height: 100%;
+  /* clip: the frame never scrolls, only the details inside it. */
+  overflow: clip;
+  background: var(--color-card);
+}
+
+.proj-tab > .proj-detail {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: 720px;
+  margin: 0 auto;
+  box-shadow: none;
+}
+
+.proj-board-tab > .projects-page {
+  width: 100%;
+}
+
+.ps-open > * {
+  min-width: 0;
+}
+
+/* Compact buttons in the narrow list. */
+.ps-open .pill-button {
+  height: 24px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12px;
+}

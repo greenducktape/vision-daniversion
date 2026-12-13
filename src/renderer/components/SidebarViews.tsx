@@ -5,8 +5,9 @@ import { useActiveViewStore } from '../core/activeView';
 /** Which sidebar view shows, remembered across launches. Falls back to the panes view (Workspace). */
 export function useActiveView(views: SidebarView[]): [string, (id: string) => void] {
   const { stored, select } = useActiveViewStore();
-  // Nothing picked yet: start on the panes (Workspace), even though Projects comes first in the menu.
-  const active = views.some((view) => view.id === stored) ? stored : (views.find((view) => !view.main)?.id ?? views[0]?.id);
+  // Nothing picked yet (no start view either): the folder's files beside the panes. VISION itself starts on Projects (START_VIEW).
+  const fallback = views.find((view) => view.id === 'explorer') ?? views.find((view) => !view.main) ?? views[0];
+  const active = views.some((view) => view.id === stored) ? stored : fallback?.id;
   return [active ?? '', select];
 }
 

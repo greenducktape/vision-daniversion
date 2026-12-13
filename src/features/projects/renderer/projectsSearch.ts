@@ -25,7 +25,7 @@ export const projectsSearch: SearchProvider = {
         detail: project.status,
         kind: 'Post',
         icon: createElement(FolderKanban, { size: 15, strokeWidth: 1.5 }),
-        run: () => showProject(project.id),
+        run: () => showProject(project.id, project.title),
       };
       const folder = project.folder;
       if (!folder) return [post];

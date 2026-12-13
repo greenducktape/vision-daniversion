@@ -29,7 +29,7 @@ function PostRows({ projects, empty }: { projects: Project[]; empty: string }) {
     <ul className="today-list">
       {projects.map((project) => (
         <li key={project.id}>
-          <button className="today-row" onClick={() => showProject(project.id)}>
+          <button className="today-row" onClick={() => showProject(project.id, project.title)}>
             <span className="today-thumb"><Thumbnail project={project} className="today-thumb-img" /></span>
             <span className="today-row-title truncate">{displayTitle(project.title)}</span>
             <span className="caption">{timeAgo(project.updatedAt)}</span>
@@ -43,7 +43,7 @@ function PostRows({ projects, empty }: { projects: Project[]; empty: string }) {
 function newPost(): void {
   void window.vision.projects.add('New post').then((projects) => {
     const created = projects.at(-1);
-    if (created) showProject(created.id);
+    if (created) showProject(created.id, created.title);
   });
 }
 
